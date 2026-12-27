@@ -2325,7 +2325,7 @@ function Boog75TesterHistory({view,label,tx,timed=false,context=null}) {
   const retained=view.events.length;
   const format=e=>`${e.ms} ms · ${e.kind} · ${e.code}${e.duration!==null?` · ${e.duration} ms held`:''}${e.gap!==null?` · ${e.gap} ms after its release`:''}`;
   const whole=v=>v===null?null:Math.round(v);
-  const snapshot=()=>({schema:1,app:'BOOG75 2.17.0',source:'focused OS key events',test:label,context,interrupted:view.interrupted,overlap:view.overlap,observed_events:count,retained_events:retained,discarded_events:count-retained,keys:Object.fromEntries(Object.entries(view.keys).map(([code,k])=>[code,{hold:k.hold,release:k.release,held:k.downAt!==null,shortest_ms:whole(k.min),longest_ms:whole(k.max),shortest_gap_ms:k.minGap===null?null:Math.floor(k.minGap),fast_repeats:k.fast,beside_a_moving_key:k.near}])),fast_repeat_limit_ms:BOOG75_FAST_MS,events:[...view.events].reverse()});
+  const snapshot=()=>({schema:1,app:'BOOG75 2.18.1',source:'focused OS key events',test:label,context,interrupted:view.interrupted,overlap:view.overlap,observed_events:count,retained_events:retained,discarded_events:count-retained,keys:Object.fromEntries(Object.entries(view.keys).map(([code,k])=>[code,{hold:k.hold,release:k.release,held:k.downAt!==null,shortest_ms:whole(k.min),longest_ms:whole(k.max),shortest_gap_ms:k.minGap===null?null:Math.floor(k.minGap),fast_repeats:k.fast,beside_a_moving_key:k.near}])),fast_repeat_limit_ms:BOOG75_FAST_MS,events:[...view.events].reverse()});
   const text=()=>{const d=snapshot();return [`${d.app} · ${label}`,`Events: ${count}; retained: ${retained}; discarded: ${count-retained}`,`Focus interrupted: ${d.interrupted}`,`Configuration (local journal, not slot readback): ${JSON.stringify(context)}`,...Object.entries(d.keys).map(([code,k])=>`${code}: Hold ${k.hold} / Release ${k.release} / held ${k.held}${k.longest_ms===null?'':` / press ${k.shortest_ms}–${k.longest_ms} ms`}${k.shortest_gap_ms===null?'':` / shortest gap ${k.shortest_gap_ms} ms`}${k.fast_repeats?` / repeats under ${d.fast_repeat_limit_ms} ms: ${k.fast_repeats}, beside a moving key: ${k.beside_a_moving_key}`:''}`),'---',...d.events.map(format)].join('\n')};
   const copy=async()=>{const value=text();setNotice('');setManual(null);try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);setNotice(tx('Copied','Скопировано'));return}}catch{};const field=document.createElement('textarea');field.value=value;field.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(field);field.select();let ok=false;try{ok=document.execCommand('copy')}catch{}finally{field.remove()}if(ok)setNotice(tx('Copied','Скопировано'));else{setManual(value);setNotice(tx('Clipboard unavailable. Select the text below and copy it.','Буфер недоступен. Выделите текст ниже и скопируйте.'))}};
   const save=kind=>{const data=kind==='json'?JSON.stringify(snapshot(),null,2):text();const url=URL.createObjectURL(new Blob([data],{type:kind==='json'?'application/json':'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`boog75-event-log.${kind}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);setNotice(tx('Export requested','Экспорт запрошен'))};
@@ -2333,6 +2333,69 @@ function Boog75TesterHistory({view,label,tx,timed=false,context=null}) {
   return <><div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><b>{tx('Event History','История событий')}</b><span className="opacity-70">{tx('Latest','Последние')} {Math.min(retained,timed?60:40)} / {retained} {tx('retained','сохранено')}{count>retained?` · ${count-retained} ${tx('discarded','отброшено')}`:''}</span><button type="button" className="border rounded px-2 py-1" disabled={!retained} onClick={copy}>{tx('Copy log','Копировать журнал')}</button><button type="button" className="border rounded px-2 py-1" disabled={!retained} onClick={()=>save('txt')}>{tx('Export TXT','Экспорт TXT')}</button><button type="button" className="border rounded px-2 py-1" disabled={!retained} onClick={()=>save('json')}>{tx('Export JSON','Экспорт JSON')}</button></div>{notice&&<p role="status" className="text-xs mt-1">{notice}</p>}{manual!==null&&<textarea readOnly aria-label="Copy event log manually" rows={6} className="w-full mt-2 border rounded font-mono text-xs" style={{userSelect:'text'}} value={manual} onFocus={e=>e.target.select()}/>}
   <div className="mt-3 max-h-48 overflow-auto font-mono text-xs" style={{userSelect:'text',WebkitUserSelect:'text'}} aria-label={label}>{retained?view.events.slice(0,timed?60:40).map(e=><div key={e.id} className="flex gap-3 items-baseline"><span>{timed?`${e.ms} ms · `:''}{e.kind} · {e.code}</span><span className="opacity-70">{timed?'':`${e.ms} ms`}{e.duration!==null?` · ${tx(`${e.duration} ms held`,`нажатие ${e.duration} мс`)}`:''}</span>{timed&&e.gap!==null&&<span className={e.near?'text-amber-400':'opacity-70'}>{tx(`${e.gap} ms after its release`,`пауза ${e.gap} мс`)}</span>}</div>):<p className="opacity-60">{tx('No events yet.','Событий пока нет.')}</p>}</div></>;
 }
+function TravelCalibration({lang,buttonClass,cardClass}) {
+  const tx=(en,ru)=>lang==='ru'?ru:en;
+  const [s,set]=React.useState({stage:'loading'}),[auto,setAuto]=React.useState(false);
+  const lock=React.useRef(false), alive=React.useRef(true);
+  const active=['rest','hold','release'].includes(s.stage);
+  async function run(action,key=null){
+    if(lock.current)return;
+    lock.current=true;
+    try {
+      const r=await window.pywebview.api.calibration(action,key,auto);
+      if(alive.current){
+        set(r);
+        if(['open','save','reset'].includes(action))setAuto(!!r.auto);
+      }
+    } catch {if(alive.current)set({stage:'error'});}
+    finally {lock.current=false;}
+  }
+  React.useEffect(()=>{
+    alive.current=true;run('open');
+    return ()=>{alive.current=false;window.pywebview?.api?.calibration?.('cancel');};
+  },[]);
+  React.useEffect(()=>{
+    if(!active)return;
+    const timer=setTimeout(()=>run(document.hidden?'cancel':'sample'),110);
+    const block=e=>{e.preventDefault();e.stopImmediatePropagation();};
+    const stop=()=>{if(!lock.current)run('cancel');};
+    window.addEventListener('keydown',block,true);
+    window.addEventListener('blur',stop);
+    return ()=>{clearTimeout(timer);window.removeEventListener('keydown',block,true);window.removeEventListener('blur',stop);};
+  },[s]);
+  const msg={
+    loading:tx('Checking…','Проверка…'),offline:tx('Connect the keyboard first.','Сначала подключите клавиатуру.'),
+    unsupported:tx('R138 cannot measure individual travel. This experiment requires the R139 model.','R138 не поддерживает замер хода. Мастер доступен только на экспериментальной модели R139.'),
+    ready:tx('Select a key with the mouse.','Выберите клавишу мышью.'),
+    rest:tx('Release all keys.','Отпустите все клавиши.'),
+    hold:tx('Press fully and hold','Нажмите до упора и удерживайте')+' · '+(1+(s.count||0))+'/2',
+    release:tx('Release the key.','Отпустите клавишу.'),
+    retry:tx('Inconsistent or out of range. Select again.','Замеры расходятся или вне диапазона. Выберите клавишу снова.'),
+    done:tx('Measured. Select another key or save.','Ход измерен. Выберите следующую клавишу или сохраните.'),
+    applied:tx('Applied and verified.','Значения применены и проверены.'),
+    timeout:tx('Time expired. Select again.','Время вышло. Выберите клавишу снова.'),
+    error:tx('Check connection. Changes may be partial.','Проверьте подключение. Часть изменений могла примениться.')
+  };
+  const unavailable=['loading','error','unsupported','offline'].includes(s.stage);
+  return <><div className="a2-head"><h1>{tx('Calibration','Калибровка')} · R139</h1></div>
+    <section className={cardClass}>
+      <p>{tx('An estimate from two full presses per key. The common sensor curve stays unchanged.','Два полных нажатия на каждую клавишу дают оценку хода. Общая кривая датчиков остаётся прежней.')}</p>
+      <h2 aria-live="polite" className="text-xl my-3">{s.key!=null?s.names[s.key]+' · ':''}{msg[s.stage]}</h2>
+      {unavailable?<button className={buttonClass} disabled={s.stage==='loading'} onClick={()=>run('open')}>{tx('Check again','Проверить снова')}</button>:<>
+        <p>{tx('Keys still reach Windows. Disable macros, close other apps and skip shortcuts. Use the mouse.','Нажатия видит Windows. Отключите макросы, закройте другие приложения и пропустите опасные сочетания. Управляйте мышью.')}</p>
+        <p className="my-2">{tx('Saved','Сохранено')} {s.saved.length} · {tx('Unsaved','Без сохранения')} {s.pending.length} · {tx('Skipped for safety','Для безопасности пропущено')} {s.skip.length}</p>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(65px,1fr))',gap:4}}>
+          {s.names.map((name,i)=><button key={i} className={buttonClass} disabled={active||s.skip.includes(i)} style={{padding:4,opacity:s.skip.includes(i)?.35:1,outline:s.key===i?'2px solid currentColor':''}} onClick={e=>{e.currentTarget.blur();run('start',i)}}>{s.pending.includes(i)?'● ':s.saved.includes(i)?'✓ ':''}{name}</button>)}
+        </div>
+        {active?<button className={buttonClass} onClick={()=>run('cancel')}>{tx('Stop','Остановить')}</button>:<>
+          <label className="block my-3"><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> {tx('Apply on reconnect on this PC. Use with one board only.','Применять при подключении на этом ПК. Используйте только с одной платой.')}</label>
+          <button className={buttonClass} disabled={!s.saved.length&&!s.pending.length} onClick={()=>run('save')}>{tx('Save and apply','Сохранить и применить')}</button>
+          <button className={buttonClass} onClick={()=>{if(window.confirm(tx('Reset measured keys to original travel?','Вернуть исходный ход измеренных клавиш?')))run('reset')}}>{tx('Reset','Сбросить')}</button>
+        </>}
+      </>}
+    </section></>;
+}
+
 function Boog75EventTester({buttonClass,cardClass,testKeys,prefix="",context=null}) {
   const lang=React.useContext(Boog75Locale), t=s=>boog75Translate(lang,s),tx=(en,ru)=>lang==='ru'?ru:en;
   const allowed=testKeys||[['KeyW','W'],['KeyA','A'],['KeyS','S'],['KeyD','D'],['ArrowUp','↑'],['ArrowLeft','←'],['ArrowDown','↓'],['ArrowRight','→']];
@@ -2746,14 +2809,14 @@ const BOOG75_SECTIONS=[
     {name:['Firmware','Прошивка'],items:[['firmware',['Firmware update','Подготовка к прошивке']]]},
     {name:['For repairs','Для разбора'],items:[['diagnostics',['Diagnostics','Диагностика']]]}]},
   {id:'settings',name:['Settings','Настройки'],groups:[
-    {name:['Aether','Aether'],items:[['interface',['Interface','Интерфейс']],['connection',['Connection','Подключение и фон']],['about',['About','О программе']]]}]},
+    {name:['Aether','Aether'],items:[['interface',['Interface','Интерфейс']],['connection',['Connection','Подключение и фон']],['calibration',['Calibration','Калибровка']],['about',['About','О программе']]]}]},
 ];
 const BOOG75_ICONS={
   keyboard:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8',check:'M4 13l5 5L20 6',settings:'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   fold:'M14 6l-6 6 6 6M19 6v12',unfold:'M10 6l6 6-6 6M5 6v12',quick:'M13 3L5 14h6l-1 7 8-11h-6z',profiles:'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM16.5 13v6M13.5 16h6',
   actuation:'M5 4h14M5 20h14M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3',rt:'M8 4v14M5 15l3 3 3-3M16 20V6M13 9l3-3 3 3',lighting:'M4 18h16M12 14V6M6 14L4 9M18 14l2-5M9 14L8 8M15 14l1-6',
   remap:'M5 8h11l-3-3M19 16H8l3 3',macros:'M5 6h9M5 12h6M5 18h4M15 11v8l6-4z',advanced:'M5 5h14v14H5zM9 14l3-4 3 4',fine:'M4 8h16M4 16h16M9 5v6M15 13v6',depth:'M4 5h16M7 5v8M12 5v14M17 5v5',test:'M4 7h16v10H4zM8 12l2 2 5-4',
-  diagnostics:'M3 12h4l3-7 4 14 3-7h4',firmware:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',interface:'M4 5h16v11H4zM9 20h6M12 16v4',connection:'M9 3v6M15 3v6M6 9h12v3a6 6 0 01-12 0zM12 18v3',about:'M12 4a8 8 0 100 16 8 8 0 000-16zM12 11v5M12 8h.01',
+  calibration:'M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6',diagnostics:'M3 12h4l3-7 4 14 3-7h4',firmware:'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',interface:'M4 5h16v11H4zM9 20h6M12 16v4',connection:'M9 3v6M15 3v6M6 9h12v3a6 6 0 01-12 0zM12 18v3',about:'M12 4a8 8 0 100 16 8 8 0 000-16zM12 11v5M12 8h.01',
 };
 const Boog75Icon=({name})=><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={BOOG75_ICONS[name]}/></svg>;
 
@@ -3149,7 +3212,7 @@ function Boog75Preview() {
       <div className="a2-device"><div className="flex items-center gap-2"><span className={'a2-dot'+(connected?' on':'')}/><div><b className="font-semibold">BOOG75 HE</b><p className="text-xs text-[var(--text-dim)]">{t(connected?'Linked':'Offline')}{version?.firmware?` · ${version.firmware}`:''}</p></div></div>
         <button className={buttonClass+(connected?'':' go')} disabled={busy} onClick={()=>call('read')}>{t(busy?'Working…':'Connect / Read')}</button>{connected&&<button className={buttonClass} disabled={busy} onClick={()=>call('disconnect')}>{t("Disconnect")}</button>}</div>
       {section.groups.map((g,n)=><React.Fragment key={n}><p className="a2-group">{tx(...g.name)}</p>{g.items.map(([id,name])=><button key={id} type="button" data-nav={id} aria-current={tab===id?'page':undefined} disabled={busy} className={'a2-nav'+(tab===id?' on':'')} onClick={()=>go(id)}><Boog75Icon name={id}/>{tx(...name)}</button>)}</React.Fragment>)}
-      <p className="a2-version">Aether 2.17.0</p></aside>}
+      <p className="a2-version">Aether 2.18.1</p></aside>}
     <div className="a2-main">
       <header className="a2-top"><div className="a2-profile" ref={menuBox}><button type="button" data-testid="profile-menu" aria-expanded={menu} disabled={busy} onClick={()=>{if(!menu)call('list_profiles');setMenu(!menu)}}><Boog75Icon name="profiles"/><span className="min-w-0 flex-1"><small>{tx('Profile','Профиль')}{activeProfile?.changed?tx(' · changed since',' · потом изменён'):''}</small><b>{activeProfile?.name||tx('Keyboard settings','Настройки клавиатуры')}</b></span><span aria-hidden="true">▾</span></button>
           {menu&&<div className="a2-menu">{profiles.map(n=><button key={n} type="button" disabled={busy} onClick={()=>{setTab('profiles');setMenu(false);openProfile(n)}}>{n}<span className="block text-xs text-[var(--text-dim)]">{profileDetails.find(p=>p.name===n)?.full?tx('Full profile','Полный профиль'):t(profileDetails.find(p=>p.name===n)?.rgb?"Performance + RGB":"Performance only")}</span></button>)}{!profiles.length&&<p className="text-sm p-2">{busy?t('Working…'):t("No local profiles yet.")}</p>}<button type="button" disabled={busy} onClick={()=>go('profiles')}><b>{tx('All profiles','Все профили')}</b></button></div>}</div>
@@ -3254,13 +3317,14 @@ function Boog75Preview() {
         <section className={cardClass}><h2 className="font-title text-xl">{t("Diagnostic snapshot")}</h2><p className="text-sm opacity-75 mt-2">{t("Reads firmware, trigger table, RGB and keymap using verified requests only. No experimental probes or writes. Not a complete backup: advanced slots and calibration are unavailable. Copy the report for troubleshooting; review it before sharing.")}</p><button className={buttonClass+' mt-3'} disabled={busy} onClick={()=>{setDiagnosticText('');call('diagnostic_snapshot')}}>{t("Collect diagnostic snapshot")}</button>{diagnosticText&&<textarea aria-label={t("Diagnostic JSON")} readOnly rows={8} className="block w-full mt-3 rounded bg-black/30 border border-[var(--line)] p-2 font-mono text-xs" value={diagnosticText}/>}</section>
         <section className={cardClass}><h2 className="font-title text-xl">{lang==='ru'?'Журнал USB':'USB log'}</h2><p className="text-sm opacity-75 mt-2">{lang==='ru'?'Что Aether и клавиатура говорили друг другу, когда читались и записывались настройки. Обычных нажатий в нём нет.':'What Aether and the keyboard said to each other while settings were read and written. Ordinary typing is not in it.'}</p><button className={buttonClass+' mt-3'} disabled={busy} onClick={()=>call('usb_trace_report')}>{lang==='ru'?'Экспорт USB-трассировки':'Export USB trace'}</button>{usbText&&<textarea aria-label="USB trace JSON" readOnly rows={10} className="block w-full mt-3 rounded bg-black/30 border border-[var(--line)] p-2 font-mono text-xs" value={usbText}/>}</section>
       </>}
+      {tab==='calibration'&&<TravelCalibration {...{lang,buttonClass,cardClass}}/>}
       {tab==='interface'&&<><div className="a2-head"><h1>{tx('Interface','Интерфейс')}</h1></div>
         <section className={cardClass}><h2>{t('Appearance')}</h2><p className="text-sm text-[var(--text-dim)] mt-1">{t('Interface preferences are local; changing them does not write to the keyboard.')}</p><div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4"><label>{t('Language')}<select aria-label={t('Language')} value={lang} onChange={e=>setLang(e.target.value)} className="block w-full p-2 mt-1"><option value="en">English</option><option value="ru">Русский</option></select></label><label>{t('Interface scale')}<select aria-label={t('Interface scale')} value={scale} onChange={e=>setScale(e.target.value)} className="block w-full p-2 mt-1"><option value="85">85%</option><option value="100">100%</option><option value="115">115%</option></select></label></div><button className={buttonClass+' mt-4'} onClick={()=>setThemeOpen(true)}>{t('Open theme editor')}</button></section></>}
       {tab==='connection'&&<><div className="a2-head"><h1>{tx('Connection and background','Подключение и фон')}</h1></div>
         <section className={cardClass}><h2>{t("Connection")}</h2><p className="font-mono text-sm mt-2">{t("VID 36B5 · PID 2F8F · vendor interface FF01/0001")}</p><label className="flex gap-2 mt-4 items-center"><input type="checkbox" checked={autoConnect} disabled={busy} onChange={e=>{autoCancelled.current=true;setAutoConnect(e.target.checked);try{localStorage.setItem('boog75-autoconnect',e.target.checked?'on':'off')}catch{}}}/> {t("Auto-connect on next launch")}</label><button className={buttonClass+' mt-3'} disabled={busy} onClick={()=>call('diagnostics')}>{t("Read firmware")}</button>{version&&<div className="flex gap-6 flex-wrap mt-4">{Object.entries(version).map(([k,v])=><div key={k}><span className="text-xs text-[var(--text-dim)]">{t(k)}</span><div className="font-mono text-lg">{v}</div></div>)}</div>}</section>
         <window.AetherBoog75Background buttonClass={buttonClass} cardClass={cardClass} lang={lang}/></>}
       {tab==='about'&&<><div className="a2-head"><h1>{t('About')}</h1></div>
-        <section className={cardClass}><h2>{t('Aether HE — BOOG75 edition')} · 2.17.0</h2><p className="text-sm mt-3">{t('Local profiles and backups are retained when uninstalling.')}</p><p className="text-xs text-[var(--text-dim)] mt-3">GPL-3.0 · Aether HE / MrWhosNexus · BOOG75 edition · BOOG75-CHANGELOG.md</p></section>
+        <section className={cardClass}><h2>{t('Aether HE — BOOG75 edition')} · 2.18.1</h2><p className="text-sm mt-3">{t('Local profiles and backups are retained when uninstalling.')}</p><p className="text-xs text-[var(--text-dim)] mt-3">GPL-3.0 · Aether HE / MrWhosNexus · BOOG75 edition · BOOG75-CHANGELOG.md</p></section>
         <section className={cardClass}><h2>{t("Compatibility")}</h2><p className="text-sm mt-2">{t("SOCD, Rappy Snappy and DKS have user-tested cases. Mod Tap and Toggle Key are experimental. With firmware R127 and newer the keyboard calibrates itself. The program does not install firmware.")}</p></section></>}
       </div></main></div><ThemePopup open={themeOpen} onClose={()=>setThemeOpen(false)} theme={theme} setTheme={setTheme} translate={t}/>
   </div></Boog75Locale.Provider>;

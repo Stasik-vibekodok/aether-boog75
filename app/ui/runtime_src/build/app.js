@@ -3381,7 +3381,7 @@
     const whole = v => v === null ? null : Math.round(v);
     const snapshot = () => ({
       schema: 1,
-      app: 'BOOG75 2.17.0',
+      app: 'BOOG75 2.18.1',
       source: 'focused OS key events',
       test: label,
       context,
@@ -3504,6 +3504,129 @@
     }, tx(`${e.gap} ms after its release`, `пауза ${e.gap} мс`)))) : /*#__PURE__*/React.createElement("p", {
       className: "opacity-60"
     }, tx('No events yet.', 'Событий пока нет.'))));
+  }
+  function TravelCalibration({
+    lang,
+    buttonClass,
+    cardClass
+  }) {
+    const tx = (en, ru) => lang === 'ru' ? ru : en;
+    const [s, set] = React.useState({
+        stage: 'loading'
+      }),
+      [auto, setAuto] = React.useState(false);
+    const lock = React.useRef(false),
+      alive = React.useRef(true);
+    const active = ['rest', 'hold', 'release'].includes(s.stage);
+    async function run(action, key = null) {
+      if (lock.current) return;
+      lock.current = true;
+      try {
+        const r = await window.pywebview.api.calibration(action, key, auto);
+        if (alive.current) {
+          set(r);
+          if (['open', 'save', 'reset'].includes(action)) setAuto(!!r.auto);
+        }
+      } catch {
+        if (alive.current) set({
+          stage: 'error'
+        });
+      } finally {
+        lock.current = false;
+      }
+    }
+    React.useEffect(() => {
+      alive.current = true;
+      run('open');
+      return () => {
+        alive.current = false;
+        window.pywebview?.api?.calibration?.('cancel');
+      };
+    }, []);
+    React.useEffect(() => {
+      if (!active) return;
+      const timer = setTimeout(() => run(document.hidden ? 'cancel' : 'sample'), 110);
+      const block = e => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+      const stop = () => {
+        if (!lock.current) run('cancel');
+      };
+      window.addEventListener('keydown', block, true);
+      window.addEventListener('blur', stop);
+      return () => {
+        clearTimeout(timer);
+        window.removeEventListener('keydown', block, true);
+        window.removeEventListener('blur', stop);
+      };
+    }, [s]);
+    const msg = {
+      loading: tx('Checking…', 'Проверка…'),
+      offline: tx('Connect the keyboard first.', 'Сначала подключите клавиатуру.'),
+      unsupported: tx('R138 cannot measure individual travel. This experiment requires the R139 model.', 'R138 не поддерживает замер хода. Мастер доступен только на экспериментальной модели R139.'),
+      ready: tx('Select a key with the mouse.', 'Выберите клавишу мышью.'),
+      rest: tx('Release all keys.', 'Отпустите все клавиши.'),
+      hold: tx('Press fully and hold', 'Нажмите до упора и удерживайте') + ' · ' + (1 + (s.count || 0)) + '/2',
+      release: tx('Release the key.', 'Отпустите клавишу.'),
+      retry: tx('Inconsistent or out of range. Select again.', 'Замеры расходятся или вне диапазона. Выберите клавишу снова.'),
+      done: tx('Measured. Select another key or save.', 'Ход измерен. Выберите следующую клавишу или сохраните.'),
+      applied: tx('Applied and verified.', 'Значения применены и проверены.'),
+      timeout: tx('Time expired. Select again.', 'Время вышло. Выберите клавишу снова.'),
+      error: tx('Check connection. Changes may be partial.', 'Проверьте подключение. Часть изменений могла примениться.')
+    };
+    const unavailable = ['loading', 'error', 'unsupported', 'offline'].includes(s.stage);
+    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+      className: "a2-head"
+    }, /*#__PURE__*/React.createElement("h1", null, tx('Calibration', 'Калибровка'), " \xB7 R139")), /*#__PURE__*/React.createElement("section", {
+      className: cardClass
+    }, /*#__PURE__*/React.createElement("p", null, tx('An estimate from two full presses per key. The common sensor curve stays unchanged.', 'Два полных нажатия на каждую клавишу дают оценку хода. Общая кривая датчиков остаётся прежней.')), /*#__PURE__*/React.createElement("h2", {
+      "aria-live": "polite",
+      className: "text-xl my-3"
+    }, s.key != null ? s.names[s.key] + ' · ' : '', msg[s.stage]), unavailable ? /*#__PURE__*/React.createElement("button", {
+      className: buttonClass,
+      disabled: s.stage === 'loading',
+      onClick: () => run('open')
+    }, tx('Check again', 'Проверить снова')) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", null, tx('Keys still reach Windows. Disable macros, close other apps and skip shortcuts. Use the mouse.', 'Нажатия видит Windows. Отключите макросы, закройте другие приложения и пропустите опасные сочетания. Управляйте мышью.')), /*#__PURE__*/React.createElement("p", {
+      className: "my-2"
+    }, tx('Saved', 'Сохранено'), " ", s.saved.length, " \xB7 ", tx('Unsaved', 'Без сохранения'), " ", s.pending.length, " \xB7 ", tx('Skipped for safety', 'Для безопасности пропущено'), " ", s.skip.length), /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit,minmax(65px,1fr))',
+        gap: 4
+      }
+    }, s.names.map((name, i) => /*#__PURE__*/React.createElement("button", {
+      key: i,
+      className: buttonClass,
+      disabled: active || s.skip.includes(i),
+      style: {
+        padding: 4,
+        opacity: s.skip.includes(i) ? .35 : 1,
+        outline: s.key === i ? '2px solid currentColor' : ''
+      },
+      onClick: e => {
+        e.currentTarget.blur();
+        run('start', i);
+      }
+    }, s.pending.includes(i) ? '● ' : s.saved.includes(i) ? '✓ ' : '', name))), active ? /*#__PURE__*/React.createElement("button", {
+      className: buttonClass,
+      onClick: () => run('cancel')
+    }, tx('Stop', 'Остановить')) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("label", {
+      className: "block my-3"
+    }, /*#__PURE__*/React.createElement("input", {
+      type: "checkbox",
+      checked: auto,
+      onChange: e => setAuto(e.target.checked)
+    }), " ", tx('Apply on reconnect on this PC. Use with one board only.', 'Применять при подключении на этом ПК. Используйте только с одной платой.')), /*#__PURE__*/React.createElement("button", {
+      className: buttonClass,
+      disabled: !s.saved.length && !s.pending.length,
+      onClick: () => run('save')
+    }, tx('Save and apply', 'Сохранить и применить')), /*#__PURE__*/React.createElement("button", {
+      className: buttonClass,
+      onClick: () => {
+        if (window.confirm(tx('Reset measured keys to original travel?', 'Вернуть исходный ход измеренных клавиш?'))) run('reset');
+      }
+    }, tx('Reset', 'Сбросить'))))));
   }
   function Boog75EventTester({
     buttonClass,
@@ -6360,7 +6483,7 @@
     name: ['Settings', 'Настройки'],
     groups: [{
       name: ['Aether', 'Aether'],
-      items: [['interface', ['Interface', 'Интерфейс']], ['connection', ['Connection', 'Подключение и фон']], ['about', ['About', 'О программе']]]
+      items: [['interface', ['Interface', 'Интерфейс']], ['connection', ['Connection', 'Подключение и фон']], ['calibration', ['Calibration', 'Калибровка']], ['about', ['About', 'О программе']]]
     }]
   }];
   const BOOG75_ICONS = {
@@ -6380,6 +6503,7 @@
     fine: 'M4 8h16M4 16h16M9 5v6M15 13v6',
     depth: 'M4 5h16M7 5v8M12 5v14M17 5v5',
     test: 'M4 7h16v10H4zM8 12l2 2 5-4',
+    calibration: 'M3 6h18M3 12h18M3 18h18M8 3v6M16 9v6M10 15v6',
     diagnostics: 'M3 12h4l3-7 4 14 3-7h4',
     firmware: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
     interface: 'M4 5h16v11H4zM9 20h6M12 16v4',
@@ -7750,7 +7874,7 @@
       name: id
     }), tx(...name))))), /*#__PURE__*/React.createElement("p", {
       className: "a2-version"
-    }, "Aether 2.17.0")), /*#__PURE__*/React.createElement("div", {
+    }, "Aether 2.18.1")), /*#__PURE__*/React.createElement("div", {
       className: "a2-main"
     }, /*#__PURE__*/React.createElement("header", {
       className: "a2-top"
@@ -8669,7 +8793,11 @@
       rows: 10,
       className: "block w-full mt-3 rounded bg-black/30 border border-[var(--line)] p-2 font-mono text-xs",
       value: usbText
-    }))), tab === 'interface' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    }))), tab === 'calibration' && /*#__PURE__*/React.createElement(TravelCalibration, {
+      lang,
+      buttonClass,
+      cardClass
+    }), tab === 'interface' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       className: "a2-head"
     }, /*#__PURE__*/React.createElement("h1", null, tx('Interface', 'Интерфейс'))), /*#__PURE__*/React.createElement("section", {
       className: cardClass
@@ -8739,7 +8867,7 @@
       className: "a2-head"
     }, /*#__PURE__*/React.createElement("h1", null, t('About'))), /*#__PURE__*/React.createElement("section", {
       className: cardClass
-    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.17.0"), /*#__PURE__*/React.createElement("p", {
+    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.18.1"), /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-3"
     }, t('Local profiles and backups are retained when uninstalling.')), /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-[var(--text-dim)] mt-3"

@@ -22,7 +22,7 @@
     const n = file.name,
       here = n && n === now ? tx(' As far as Aether knows, it is on the keyboard already.', ' По записи Aether она уже стоит в клавиатуре.') : '';
     return {
-      new: [1, tx(`${n}: a known file. It has been checked only on the model of the keyboard and was never on yours. The way back is the file of the firmware you have now.`, `${n}: файл известный. Он проверен только на модели клавиатуры, на вашей ещё не стоял. Обратный путь: файл прошивки, которая стоит сейчас.`) + here],
+      new: [1, tx(`${n}: a known file. Experimental firmware, tested on a model. Recovery is not guaranteed.`, `${n}: файл известный. Экспериментальная прошивка проверена на модели. Восстановление не гарантировано.`) + here],
       good: [0, tx(`${n}: a known file, this firmware has worked on your keyboard.`, `${n}: файл известный, эта прошивка работала на вашей клавиатуре.`) + here],
       old: [1, tx(`${n}: a known file. This firmware was on your keyboard earlier, newer ones have fixes that it lacks.`, `${n}: файл известный. Эта прошивка стояла на вашей клавиатуре раньше, в новых есть исправления, которых у неё нет.`) + here],
       odd: [1, tx(`${n}: a known file, but this firmware was never in ordinary use on your keyboard. There is no reason to install it.`, `${n}: файл известный, но для обычной работы эта прошивка на вашей клавиатуре не стояла. Ставить её незачем.`)],
@@ -90,7 +90,7 @@
       }
     }, /*#__PURE__*/React.createElement("h2", null, tx('Which firmware is on the keyboard now?', 'Какая прошивка сейчас в клавиатуре?')), /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-1"
-    }, tx('The keyboard was updated or reset, and it cannot tell the number itself. Aether asks once and remembers your answer.', 'Клавиатуру обновляли или сбросили, а сама она номер не сообщает. Aether спрашивает один раз и запоминает ответ.')), /*#__PURE__*/React.createElement("div", {
+    }, tx('Aether has not received the firmware number yet. Select the installed version. This only saves its name.', 'Aether пока не получил номер прошивки. Выберите установленную версию. Сохранение названия не меняет прошивку.')), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap items-center gap-2 mt-3"
     }, /*#__PURE__*/React.createElement("select", {
       className: "p-2",

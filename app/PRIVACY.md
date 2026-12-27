@@ -1,4 +1,4 @@
-BOOG75 edition: local settings, macros, profiles and diagnostic logs live under %LOCALAPPDATA%\AetherHE-BOOG75. Optional lonely-press diagnostics can keep up to 50 key identifiers and times. Screen colours samples the display. Check exported diagnostics before sharing. The following upstream policy describes the original general-purpose application.
+BOOG75 edition: Calibration stores per-key travel values and the reconnect preference locally in calibration-r139.json. Raw sensor samples are not saved by the wizard. local settings, macros, profiles and diagnostic logs live under %LOCALAPPDATA%\AetherHE-BOOG75. Optional lonely-press diagnostics can keep up to 50 key identifiers and times. Screen colours samples the display. Check exported diagnostics before sharing. The following upstream policy describes the original general-purpose application.
 
 ---
 

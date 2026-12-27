@@ -26,6 +26,7 @@ log = logging.getLogger('aether.boog75.firmware')
 # new: made and checked on the model, never on the keyboard. good: may stay on the keyboard. old: was on it, newer ones are better. odd: never was on it, or only for a measurement.
 # 2mm, nolight, replaced: must not be installed, and why.
 KNOWN = {
+    '0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b': ('R139', 'new'),
     '5e851e3073d02daa4baf21d1f8b74d5862efddc6ac4f5ea8b05d516612293c27': ('R138', 'good'),
     '1c12a58e9473cfc20c7df79f0515dff69d6306450aef807d0de695c4d40489df': ('R137', 'good'),
     'd04505074d4ecbfd0bca1e36674491244be3acac98456350c1cdf10a7102b05b': ('R136', 'good'),

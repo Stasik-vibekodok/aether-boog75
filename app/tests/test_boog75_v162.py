@@ -12,7 +12,7 @@ def test_the_window_cannot_ask_for_an_experiment():
 
 
 def test_the_log_of_usb(rig):
-    f,d,a,b=rig;doc=json.loads(a.usb_trace_report()['usb_text']);assert doc['app']=='BOOG75 2.17.0' and not f.writes
+    f,d,a,b=rig;doc=json.loads(a.usb_trace_report()['usb_text']);assert doc['app']=='BOOG75 2.18.1' and not f.writes
     assert not {'ack_probe','lab_samples'}&set(doc)
 
 

@@ -36,7 +36,7 @@ from boog75_light import LightService, LayerArt, DEPTH, REACTIVE, background, ca
 import boog75_tray
 from boog75_sight import Sight
 
-VERSION = '2.17.0'
+VERSION = '2.18.1'
 log = logging.getLogger('aether.boog75')
 
 ROOT = Path(__file__).resolve().parent
@@ -57,6 +57,9 @@ class Boog75Api:
         # The same for the colours of the screen and the state of Caps Lock.
         self._light = LightService(self._driver, self._lock, screen=Desktop if driver is None else None, **({'caps': caps_lock} if driver is None else {}))
         self._points = Points(self._driver, self._lock, streaming=lambda: self._light.session is not None)
+        from boog75_calibration import Calibration
+        self._cal = Calibration(self._points)
+        self._points.calibration_poll = self._cal.poll
         self._distances = Distances(self._driver)
         self._layers = Layers(self._driver)
         self._firmware = Firmware()
@@ -81,6 +84,13 @@ class Boog75Api:
 
     def _heard(self):
         if self._points.number: self._firmware.heard(self._points.number)
+
+    def calibration(self, action, key=None, auto=False):
+        if action not in ('open', 'start', 'sample', 'save', 'reset', 'cancel'):
+            return {'stage': 'error'}
+        result = self._cal.run(action, key, auto)
+        result['names'] = [k['name'] for k in sorted(self._layout, key=lambda k: int(k['index']))]
+        return result
 
     def points_read(self): return self._points_call('read')
     def points_set(self, indices, value): return self._points_call('set', indices, value)
@@ -1017,7 +1027,7 @@ def main():
         assert (ROOT/'ui/index_runtime.html').stat().st_size>100000
         import pystray, PIL.Image
         assert callable(pystray.Icon) and (ROOT/'ui/assets/logo.png').is_file()
-        print('BOOG75 2.17.0 package self-test passed (no hardware accessed).')
+        print('BOOG75 2.18.1 package self-test passed (no hardware accessed).')
         return
     _start_log()
     import webview

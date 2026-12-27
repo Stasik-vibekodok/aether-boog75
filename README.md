@@ -1,23 +1,35 @@
-# Aether HE for BOOG75 HE · 2.17.0
+# Aether HE for BOOG75 HE · 2.18.1
+
+[Download 2.18.1 for Windows](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.18.1) · Pre-release
 
 [Русский](README.ru.md) · Unofficial Windows fork of [Aether HE by MrWhosNexus and contributors](https://github.com/MrWhosNexus/Aether-HE). Independent of Meletrix, Wuque Studio and the upstream project.
 
-Configure key travel, Rapid Trigger, remaps and layered lighting on the **BOOG75 HE**. Testing covers one 81-key USB 36B5:2F8F board on Windows 11 LTSC 2024. It originally reported MCU1 V30, protocol V11 and MCU2 V18. Only MCU1 was modified. The board now runs R138. The image shows a simulated keyboard.
+Configure key travel, Rapid Trigger, remaps and layered lighting on the **BOOG75 HE**. Testing covers one 81-key USB 36B5:2F8F board on Windows 11 LTSC 2024. It originally reported MCU1 V30, protocol V11 and MCU2 V18. Only MCU1 was modified. R138 was tested on this board. R139 remains experimental. The image shows a simulated keyboard.
 
 ![Quick settings](docs/en-main.png)
 
 ## Firmware risk
 
-**A failed update may leave the keyboard unusable. No independent recovery method has been verified.** Rollback was tested only in simulation. Do not install on other revisions or if you cannot confirm the original V30/V11/V18 combination. Avoid R124, R127 and R130–R132. Updating resets assignments, layers and Press/Release. Keep a spare keyboard and a settings backup. PC lighting requires compatible custom firmware starting with R104. The full feature set assumes R138.
+**A failed update may leave the keyboard unusable. No independent recovery method has been verified.** Rollback was tested only in simulation. Do not install on other revisions or if you cannot confirm the original V30/V11/V18 combination. Avoid R124, R127 and R130–R132. Updating resets assignments, layers and Press/Release. Keep a spare keyboard and a settings backup. PC lighting requires compatible custom firmware starting with R104. Keep R138 if you do not need per-key calibration.
 
-### Build R138 locally
+### Build R139 locally
 
-1. On [Meletrix](https://meletrix.com/pages/firmwares), find **BOOG75/ZOOM75 HE** and select [Keyboard Firmware](https://cdn.shopify.com/s/files/1/0607/2474/0287/files/BOOG75_MCU1_V0030_0fb8a342-6ddd-4bf8-8ac2-ecdbb0a09c6b.7z?v=1753340607) (MCU1 V0030, 7z). The shared listing does not establish R138 compatibility with ZOOM75 HE. Extract the archive outside the project. Use only `BOOG75_MCU1_V0030/BOOG75_MCU1_V0030.hex`. No updater is needed to build R138.
+1. On [Meletrix](https://meletrix.com/pages/firmwares), find **BOOG75/ZOOM75 HE** and select [Keyboard Firmware](https://cdn.shopify.com/s/files/1/0607/2474/0287/files/BOOG75_MCU1_V0030_0fb8a342-6ddd-4bf8-8ac2-ecdbb0a09c6b.7z?v=1753340607) (MCU1 V0030, 7z). The shared listing does not establish R139 compatibility with ZOOM75 HE. Extract the archive outside the project. Use only `BOOG75_MCU1_V0030/BOOG75_MCU1_V0030.hex`. No updater is needed to build R139.
 
    Archive SHA-256 is `4cfbf21e1d165e9530772bc6ebf607de0447974b852eb1dc9ea7671a0f24113d`.
 
-2. With Python 3.9+ and the Windows Python launcher installed, double-click [Build-R138.bat](firmware/Build-R138.bat) and paste the path to the extracted HEX data. Alternatively run `python firmware/build.py "path-to-original"`. The input SHA-256 must be `608035a72d096a8d2b9d2695280ad1aa81b37748427fa3952571772b510c8c18`.
-3. The builder applies 5,122 changed bytes in 183 ranges and writes BOOG75-MCU1-R138-Experimental.hex beside the input only after verifying SHA-256 `5e851e3073d02daa4baf21d1f8b74d5862efddc6ac4f5ea8b05d516612293c27`. Existing files are preserved. Building never connects to USB or flashes a keyboard.
+2. With Python 3.9+ and the Windows Python launcher installed, double-click [Build-R139.bat](firmware/Build-R139.bat) and paste the path to the extracted HEX data. Alternatively run `python firmware/build139.py "path-to-original"`. The input SHA-256 must be `608035a72d096a8d2b9d2695280ad1aa81b37748427fa3952571772b510c8c18`.
+3. The builder applies 5,301 changed bytes in 187 ranges and writes BOOG75-MCU1-R139-Experimental.hex beside the input only after verifying SHA-256 `0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b`. Existing files are preserved. Building never connects to USB or flashes a keyboard.
+
+The [R138 builder](firmware/Build-R138.bat) still accepts the same V30 file. Rollback was tested in simulation with working USB.
+
+## Travel calibration · R139
+
+1. Open **Settings → Calibration**. Selecting a firmware name does not install it. The wizard requires an R139 response from the keyboard.
+2. Close other apps and disable macros. Windows still receives key presses. Select a key with the mouse, release all keys and press fully twice, holding until prompted each time. Retry if the measurements disagree. F11, Print, Win, both Alt keys and Fn are skipped.
+3. Click **Save and apply**. To restore on reconnect, enable that option before saving. Values live on the PC and in keyboard RAM. Use one board per PC profile. **Reset** restores the original values.
+
+The wizard estimates travel and keeps the common sensor curve. False activations at 0.1 mm remain possible. Modelled scan time increased by about 0.012 ms versus R138. End-to-end latency was not measured.
 
 ## Install
 

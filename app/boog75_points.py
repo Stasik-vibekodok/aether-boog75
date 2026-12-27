@@ -444,6 +444,8 @@ class Points:
             slept, last, pause = now - last > pause + self.SLEPT_S, now, self.POLL_S
             try:
                 self.poll(slept)
+                if hasattr(self, 'calibration_poll'):
+                    self.calibration_poll(slept)
             except Exception as e:
                 # The handle may belong to a keyboard that was unplugged. The next poll opens a new one.
                 if not isinstance(e, KeyboardAway):     # the driver has logged that one

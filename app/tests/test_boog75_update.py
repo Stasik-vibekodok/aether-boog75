@@ -312,6 +312,18 @@ def test_a_damaged_file_with_the_name(tmp_path):
 
 
 # ---- the file
+def test_r139_manual_and_reported(tmp_path):
+    path = tmp_path / 'firmware.json'
+    fw = F.Firmware(path)
+    assert 'R139' in F.NAMES
+    fw.say('R139')
+    assert F.Firmware(path).name == 'R139'
+    fw.say('R138')
+    fw.ask = True
+    fw.heard(139)
+    assert not fw.ask and F.Firmware(path).name == 'R139'
+
+
 def test_the_known_files_are_those_of_the_safety_document():
     text = (Path(__file__).resolve().parents[2] / 'docs' / 'SAFETY.md').read_text(encoding='utf-8')
     rows = [(re.search(r'\*{0,2}([RN]\d{3}|DW01)\b', line).group(1), sha) for line in text.splitlines() if '.hex`' in line for sha in re.findall(r'\b[0-9a-f]{64}\b', line)]
@@ -320,7 +332,7 @@ def test_the_known_files_are_those_of_the_safety_document():
     assert never == {'R124', 'R127', 'R130', 'R131', 'R132'} == {re.search(r'([RN]\d{3})', line).group(1) for line in text.splitlines() if '.hex`' in line and re.search('не ставить', line, re.I)}
 
 
-@pytest.mark.parametrize('number,name,verdict,stop', [('20-MCU1-R138', 'R138', 'good', False), ('19-MCU1-R137', 'R137', 'good', False), ('18-MCU1-R136', 'R136', 'good', False), ('12-MCU1-R130', 'R130', '2mm', True),
+@pytest.mark.parametrize('number,name,verdict,stop', [('21-MCU1-R139', 'R139', 'new', False), ('20-MCU1-R138', 'R138', 'good', False), ('19-MCU1-R137', 'R137', 'good', False), ('18-MCU1-R136', 'R136', 'good', False), ('12-MCU1-R130', 'R130', '2mm', True),
                                                       ('13-MCU1-R131', 'R131', '2mm', True), ('14-MCU1-R132', 'R132', '2mm', True), ('02-Return-DW01', 'DW01', 'old', False)])
 def test_a_chosen_file(pad, number, name, verdict, stop):
     if not (Path(__file__).resolve().parents[2] / "firmware/R104/out" / number).is_dir():
