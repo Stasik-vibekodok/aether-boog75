@@ -4,9 +4,19 @@
 
 [Русский](README.ru.md) · Unofficial Windows fork of [Aether HE by MrWhosNexus and contributors](https://github.com/MrWhosNexus/Aether-HE). Independent of Meletrix, Wuque Studio and the upstream project.
 
-Configure actuation depth, Rapid Trigger, remaps and lighting for **BOOG75 HE**. The screenshot shows a simulated keyboard.
+Configure actuation depth, Rapid Trigger, remaps and lighting for **BOOG75 HE**. The screenshots use a simulated keyboard.
 
 ![Quick settings](docs/en-main.png)
+
+## Interface gallery
+
+Select a screenshot to view it at full size.
+
+| Lighting · Spiral and Comet | Rapid Trigger · WASD |
+|:---:|:---:|
+| [![Lighting · Spiral and Comet](docs/en-lighting.png)](docs/en-lighting.png) | [![Rapid Trigger · WASD](docs/en-rt.png)](docs/en-rt.png) |
+| **Fine tuning · travel zones** | **Macros · step editor** |
+| [![Fine tuning · travel zones](docs/en-fine.png)](docs/en-fine.png) | [![Macros · step editor](docs/en-macros.png)](docs/en-macros.png) |
 
 ## Compatibility
 
@@ -95,6 +105,11 @@ Open the repository root in your editor. To rebuild the UI from source, install 
 [AI instructions](AGENTS.md) · [Development](DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Change map](docs/CHANGES.md)
 
 [Architecture](docs/ARCHITECTURE.md) · [Board and R139](docs/HARDWARE.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) · [Safety](docs/SAFETY.md)
+
+## Contributors
+
+- **Stasik-vibekodok** — BOOG75 HE adaptation author and project owner.
+- **Claude Code** and **ChatGPT (Codex)** — AI assistants for development, testing, packaging and documentation. [AI disclosure](AI_DISCLOSURE.md).
 
 ## Credits
 

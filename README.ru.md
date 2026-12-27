@@ -4,9 +4,19 @@
 
 [English](README.md) · Неофициальная версия [Aether HE от MrWhosNexus и участников проекта](https://github.com/MrWhosNexus/Aether-HE). Разработана независимо от Meletrix, Wuque Studio и команды исходного проекта.
 
-Настройка глубины срабатывания, Rapid Trigger, назначений и подсветки **BOOG75 HE**. Скриншот показывает имитацию клавиатуры.
+Настройка глубины срабатывания, Rapid Trigger, назначений и подсветки **BOOG75 HE**. На снимках показана имитация клавиатуры.
 
 ![Быстрые настройки](docs/ru-main.png)
+
+## Интерфейс
+
+Нажмите на снимок, чтобы увидеть его в полном размере.
+
+| Подсветка · Спираль и Комета | Rapid Trigger · клавиши WASD |
+|:---:|:---:|
+| [![Подсветка · Спираль и Комета](docs/ru-lighting.png)](docs/ru-lighting.png) | [![Rapid Trigger · клавиши WASD](docs/ru-rt.png)](docs/ru-rt.png) |
+| **Тонкая настройка · зоны хода** | **Макросы · редактор шагов** |
+| [![Тонкая настройка · зоны хода](docs/ru-fine.png)](docs/ru-fine.png) | [![Макросы · редактор шагов](docs/ru-macros.png)](docs/ru-macros.png) |
 
 ## Совместимость
 
@@ -95,6 +105,11 @@
 [Инструкции для ИИ](AGENTS.ru.md) · [Разработка](DEVELOPMENT.ru.md) · [Как внести вклад](CONTRIBUTING.ru.md) · [Карта изменений](docs/CHANGES.ru.md)
 
 [Архитектура](docs/ARCHITECTURE.ru.md) · [Плата и R139](docs/HARDWARE.ru.md) · [Решения](docs/DECISIONS.ru.md) · [Тесты](docs/TESTING.ru.md) · [Безопасность](docs/SAFETY.ru.md)
+
+## Участники
+
+- **Stasik-vibekodok** — автор адаптации BOOG75 HE и владелец проекта.
+- **Claude Code** и **ChatGPT (Codex)** — ИИ-помощники в разработке, тестировании, сборке и подготовке документации. [Подробнее об использовании ИИ](AI_DISCLOSURE.md).
 
 ## Авторство
 
