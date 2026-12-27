@@ -1,0 +1,19 @@
+[Русский](DECISIONS.ru.md)
+
+# Decisions still in force · 2.18.2
+
+All rows are active. Evidence names refer to offline suites in [testing](TESTING.md). They establish software behaviour within their fixtures. Revisit a row when its underlying assumption changes and record the replacement evidence.
+
+| Problem | Decision and reason | Risk if removed | Evidence |
+| --- | --- | --- | --- |
+| Loader contention | Updates asks Windows PnP first because even filtered HID enumeration can open unrelated devices. | Background access during update | update |
+| Concurrent RGB and settings | Take API gate before driver transaction. Skip late frames. Release lighting before settings, require confirmation before writing. | Deadlock or interleaved replies | light |
+| Fn changes during streaming | is_notice recognises only the exact 04 94–97 shape without the usual checksum. Back off on refusal. Never replay a lost frame blindly. | Flicker or accepting corrupt data | light |
+| Uncertain write | _guarded_restore rereads state. A third state locks writes because rollback could overwrite another change. | Destructive recovery | hardened, safety_audit |
+| Unreadable Fn assignments | Keep factory defaults plus confirmed writes. Separate unsure from lost after reset. | False readback and wrong restore | layers |
+| Different sensor ranges | Require R139 reply, two stable holds and bounds. Save spans only. Keep shared curve. | False activation from outliers | calibration |
+| Old preferences | Keep 0.15 mm in half alongside legacy values. Preserve removed layers effect data via Prefs._kept and map obsolete selection to flow. | Loss of points or colours during migration | points, light + code review |
+| Bridge exposure | pywebview exposes public members. Keep driver and locks behind underscore names and validate arguments again in Python. | Bypass of API restrictions | safety_audit + Boog75Api review |
+| Limited macro triggers | F13 is present on the board. Reserve F14–F24 for markers and check existing uses before assignment. | Collision with a real key and unexpected input after exit | macros, SIGNS |
+| Partial profile writes | Preflight and token tie confirmation to the previewed state. The journal checkpoints a multi-step operation. | Applying a stale plan or losing recovery progress | whole_profile |
+| Reconnection | Startup retries reads only. User action cancels remaining attempts. Explicit disconnect makes lighting yield and pauses Points. | Background services immediately restoring an unwanted connection | code review of Boog75Preview, disconnect, light |

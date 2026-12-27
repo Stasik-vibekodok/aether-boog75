@@ -1,3 +1,11 @@
+# BOOG75 HE
+
+Use boog75.json for positions and boog75-vk.json for key labels. Keep the 81 firmware indices stable when editing drawing coordinates. Check both the embedded preview and Python layout after rebuilding. The following historical Aula notes describe upstream boards and refer to material outside this fork.
+
+Используйте boog75.json для позиций и boog75-vk.json для подписей. При правке координат сохраняйте 81 индекс прошивки. После сборки проверьте встроенный предпросмотр и раскладку Python. Далее приведены исторические сведения об Aula со ссылками на материалы вне этой версии.
+
+Для Aula индекс зависит от протокола. У Win60 шаг матрицы 22 и Esc имеет индекс 22, у HFD шаг 16 и Esc имеет индекс 0. Перенос чужой нумерации направляет настройки не тем клавишам. VERIFIED означает подтверждение на устройстве или по таблице SDK и захвату обмена, PROVISIONAL требует проверки. В таблице ниже указаны файлы, платы, USB ID, размер, статус и источник. У нескольких моделей совпадает 2E3C:C365, для различения нужна строка продукта. Масштабы координат различаются.
+
 # Board layouts
 
 Per-board `keymap.json` files. Each file carries a `_meta` block (board, VID/PID,

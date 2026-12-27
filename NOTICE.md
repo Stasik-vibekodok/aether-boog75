@@ -1,5 +1,7 @@
 BOOG75 fork, modified 27 December 2026. Includes a Windows configuration tool and an offline R139 patch builder. This project is independent of the original maintainers and hardware vendors. The notices below describe upstream Aether HE.
 
+Модификация BOOG75 от 27 декабря 2026 года включает конфигуратор Windows и автономный сборщик изменений R139. Проект независим от авторов исходной программы и производителей. Далее идут уведомления исходного проекта.
+
 ---
 
 # Legal notice

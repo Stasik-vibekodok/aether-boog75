@@ -1,5 +1,7 @@
 BOOG75 fork: AI assistance was used for code, packaging, tests and documentation, including Claude and Codex. The original project disclosure follows.
 
+В версии BOOG75 при разработке кода, упаковке, тестировании и подготовке документации использовались ИИ-инструменты, включая Claude и Codex. Далее следует заявление исходного проекта.
+
 ---
 
 # AI disclosure
@@ -60,5 +62,5 @@ copyright applies to it.
 You may use AI tools for contributions. If you do, say so in your pull request,
 review the result yourself, and make sure you have the right to submit it under
 GPL-3.0 (your DCO sign-off certifies this; see
-[CONTRIBUTING.md](CONTRIBUTING.md)). Do not paste vendor code into an AI tool
+[CONTRIBUTING.md](../CONTRIBUTING.md)). Do not paste vendor code into an AI tool
 and submit what comes out.

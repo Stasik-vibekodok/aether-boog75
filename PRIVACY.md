@@ -1,4 +1,6 @@
-BOOG75 edition: Calibration stores per-key travel values and the reconnect preference locally in calibration-r139.json. Raw sensor samples are not saved by the wizard. local settings, macros, profiles and diagnostic logs live under %LOCALAPPDATA%\AetherHE-BOOG75. Optional lonely-press diagnostics can keep up to 50 key identifiers and times. Screen colours samples the display. Check exported diagnostics before sharing. The following upstream policy describes the original general-purpose application.
+BOOG75 edition: Calibration stores per-key travel values and the reconnect preference locally in calibration-r139.json. Raw sensor samples are not saved by the wizard. local settings, macros and diagnostic logs live under %LOCALAPPDATA%\AetherHE-BOOG75. Profiles and backups can also use BOOG75-profiles and BOOG75-backups in the home directory. Optional lonely-press diagnostics can keep up to 50 key identifiers and times. Screen colours samples the display. Check exported diagnostics before sharing. The following upstream policy describes the original general-purpose application.
+
+Версия BOOG75 хранит калибровку хода и выбор автовозврата в calibration-r139.json без сырых показаний. Настройки, макросы и журналы расположены в %LOCALAPPDATA%\AetherHE-BOOG75. Профили и копии также могут находиться в BOOG75-profiles и BOOG75-backups домашней папки. Диагностика одиночных нажатий может сохранить до 50 идентификаторов со временем. «Цвета экрана» считывают экран. Проверяйте экспорт перед отправкой. Ниже приведён оригинальный текст для исходного приложения.
 
 ---
 

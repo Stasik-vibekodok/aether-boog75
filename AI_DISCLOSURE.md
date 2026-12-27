@@ -1,5 +1,7 @@
 BOOG75 fork: AI assistance was used for code, packaging, tests and documentation, including Claude and Codex. The original project disclosure follows.
 
+В версии BOOG75 при разработке кода, упаковке, тестировании и подготовке документации использовались ИИ-инструменты, включая Claude и Codex. Далее следует заявление исходного проекта.
+
 ---
 
 # AI disclosure

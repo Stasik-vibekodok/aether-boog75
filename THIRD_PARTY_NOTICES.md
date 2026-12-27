@@ -1,3 +1,9 @@
+# BOOG75 HE
+
+The original notices below cover upstream features too. For this Windows fork check BUILD-BOOG75-EXE.bat in the app source for direct dependencies. The UI embeds Instrument Serif, Schibsted Grotesk and Fragment Mono. The BOOG75 installer does not distribute ViGEmBus or WebView2.
+
+Ниже сохранены уведомления исходного проекта, включая компоненты других версий. Прямые зависимости сборки Windows перечислены в BUILD-BOOG75-EXE.bat в исходниках приложения. В интерфейс встроены Instrument Serif, Schibsted Grotesk и Fragment Mono. Установщик BOOG75 не распространяет ViGEmBus и WebView2. Таблицы указывают компоненты, версии и лицензии интерфейса, пакетов Windows и драйвера исходного проекта.
+
 # Third-party notices
 
 Aether HE is GPL-3.0-or-later. It includes or is built with the following

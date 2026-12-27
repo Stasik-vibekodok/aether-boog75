@@ -1,4 +1,4 @@
-# Aether HE for BOOG75 HE · 2.18.2
+# Aether HE for BOOG75 HE · 2.18.2 · stable release
 
 [Download 2.18.2 for Windows](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.18.2)
 
@@ -80,17 +80,22 @@ In Remap, press modifiers in order for Fn, Fn + Shift or Fn + Shift + Alt. Relea
 
 ## Verified
 
-Testing on the BOOG75 HE covered the Windows EXE with the keyboard connected, Fine tuning and the Russian interface. Installation, uninstallation and upgrade paths were also tested.
+Testing on the BOOG75 HE covered the Windows EXE with the keyboard connected, Fine tuning and the Russian interface. Installation, uninstallation and upgrade paths were also tested. The owner confirmed that the active lighting effect resumes after Windows wakes from sleep without restarting Aether.
 
 ## Still unverified
 
 - Other keyboard units and the ISO layout.
 - Running Aether on Windows 10.
 - Screen colours in full-screen games.
-- Whether the active lighting effect resumes when Windows wakes from sleep without restarting Aether.
 
-## Source and credits
+## For developers
 
-Use Python 3.12 and Node.js 20. From the repository root run `python app/ui/runtime_src/build_runtime.py`, then `app\BUILD-BOOG75-EXE.bat`. The build installs dependencies into a local environment, runs offline tests and the package self-test. Eight image tests skip when private reference files are absent. Inno Setup 7 is needed for `app\BUILD-BOOG75-INSTALLER.bat`.
+Open the repository root in your editor. Start with offline tests without a keyboard.
+
+[AI instructions](AGENTS.md) · [Development](DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Change map](docs/CHANGES.md)
+
+[Architecture](docs/ARCHITECTURE.md) · [Board and R139](docs/HARDWARE.md) · [Decisions](docs/DECISIONS.md) · [Testing](docs/TESTING.md) · [Safety](docs/SAFETY.md)
+
+## Credits
 
 [GPL v3](LICENSE) · [Upstream notices](NOTICE.md) · [Wuque Studio MIT notice](BOOG75-MIT-LICENSE.txt) · [Third-party credits](THIRD_PARTY_NOTICES.md). Upstream notices describe the original project. This fork includes an offline patch builder. Manufacturer firmware and update utilities are excluded.
