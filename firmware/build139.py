@@ -34,7 +34,7 @@ def main(source):
     result = build(raw, patch)
     if len(patch) != 5301 or hashlib.sha256(result).hexdigest() != TARGET:
         raise ValueError("R139 verification failed. Check changes139.txt and the builder version.")
-    target = source.with_name("BOOG75-MCU1-R139-Experimental.hex")
+    target = source.with_name("BOOG75-MCU1-R139.hex")
     with target.open("xb") as stream:
         stream.write(result)
     print("Verified", TARGET, target.resolve(), sep="\n")

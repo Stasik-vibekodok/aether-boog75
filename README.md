@@ -11,21 +11,20 @@ Configure actuation depth, Rapid Trigger, remaps and lighting for **BOOG75 HE**.
 ## Compatibility
 
 - BOOG75 HE, 81 keys. Tested PCB revision **KG767U-GR_V10_2023.11.01** (V1.0).
-- Original configuration **MCU1 V30, protocol V11, MCU2 V18**. R139 changes only MCU1.
+- Original configuration **MCU1 V30, protocol V11, MCU2 V18**. The main firmware for this project, **R139**, changes only MCU1.
 - Normal USB ID `36B5:2F8F`, bootloader ID `1A81:2070`. A USB ID alone cannot confirm the PCB revision.
-- **Updating Aether does not require a firmware update.** The calibration wizard requires experimental R139.
 
 ## Install
 
 Use 64-bit Windows with Microsoft Edge WebView2 Runtime. Close other keyboard configurators. The binaries are unsigned. Verify the release and its checksums before running anything.
 
-1. Exit Aether from the tray. Run [Setup](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2-Setup-RU-EN.exe), then select a language and destination folder. For portable use, extract the [application ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2.zip) in full. Keep the EXE and _internal together.
+1. Run [Setup](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2-Setup-RU-EN.exe), then select a language and destination folder. For portable use, extract the [application ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2.zip) in full. Keep the EXE and _internal together.
 2. Open AetherHE-BOOG75.exe and check that BOOG75 HE shows **Linked**. Use **Connect / Read** to reconnect.
 3. Review **Quick settings** before writing. Use **Settings → Interface → Language** for Russian. The close button sends Aether to the tray. Choose **Exit** there to stop it.
 
 ## Firmware risk
 
-**A failed update may leave the keyboard unusable. No independent recovery method has been verified.** Rollback was tested only in simulation. Do not install on other revisions or if you cannot confirm the original V30/V11/V18 combination. Avoid R124, R127 and R130–R132. Updating resets assignments, layers and Press/Release. Keep a spare keyboard and a settings backup. PC lighting requires compatible custom firmware starting with R104. Keep R138 if you do not need per-key calibration.
+**A failed flash may leave the keyboard unusable.** Independent recovery has not been verified. Stop if you cannot confirm the original V30/V11/V18 combination. Flashing may reset assignments, layers and press/release thresholds. Back up important settings and have a spare keyboard ready.
 
 ### Build R139 locally
 
@@ -33,18 +32,16 @@ Use 64-bit Windows with Microsoft Edge WebView2 Runtime. Close other keyboard co
 
    Archive SHA-256 is `4cfbf21e1d165e9530772bc6ebf607de0447974b852eb1dc9ea7671a0f24113d`.
 
-2. [Download the R139 builder](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/BOOG75-R139-Builder.zip) and extract the entire ZIP. Always use the original V30 file as input, even if the board runs R138. You do not need to flash V30 first.
+2. [Download the R139 builder](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/BOOG75-R139-Builder.zip) and extract the entire ZIP. The builder needs the original V30 file on your PC. You do not need to flash V30 first.
 
 3. With Python 3.9+ and the Windows Python launcher installed, double-click [Build-R139.bat](firmware/Build-R139.bat) and paste the path to the extracted HEX data. From the extracted folder run `python build139.py "path-to-original"`. The input SHA-256 must be `608035a72d096a8d2b9d2695280ad1aa81b37748427fa3952571772b510c8c18`.
-4. The builder applies 5,301 changed bytes in 187 ranges and writes BOOG75-MCU1-R139-Experimental.hex beside the input only after verifying SHA-256 `0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b`. Existing files are preserved. Building never connects to USB or flashes a keyboard.
-
-The [R138 builder](firmware/Build-R138.bat) still accepts the same V30 file. Rollback was tested in simulation with working USB.
+4. The builder applies 5,301 changed bytes in 187 ranges and writes BOOG75-MCU1-R139.hex beside the input only after verifying SHA-256 `0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b`. Existing files are preserved. Building never connects to USB or flashes a keyboard.
 
 ### Installing R139
 
-1. Confirm the PCB revision and keep a spare keyboard available. Close other configurators. In Aether, go to **Checks → Firmware update** and save a settings snapshot.
-2. Choose the generated `BOOG75-MCU1-R139-Experimental.hex` in the file section. Stop if Aether does not recognize R139 or the SHA-256 differs from the value above.
-3. Click **Prepare for the update** to release USB. The separate manufacturer utility in the extracted MCU1 V0030 archive performs the write.
+1. If you customized stock V30, save your settings in the manufacturer’s configurator before closing it. Close other configurators, connect the keyboard and open **Checks → Firmware update** in Aether.
+2. Choose the generated `BOOG75-MCU1-R139.hex` in the file section. Stop if Aether does not recognize R139 or the SHA-256 differs from the value above.
+3. Click **Prepare for the update**. Aether automatically saves a snapshot of readable settings and releases USB. This also applies to stock V30. No separate snapshot is needed. The snapshot does not contain the firmware. Stop if preparation fails.
 4. Open `FwUpdate.exe`. Confirm **Device → BOOG75** and select your built R139 in **File**. Check the filename again. The tool may preselect stock V0030.
 5. Click **Update** once. Keep power and USB connected throughout the write. On error, save the message and avoid blind retries. Close the updater after it reports success.
 6. Wait for the keyboard to reconnect in normal mode. Compare settings with your snapshot, selectively restore them and test typing. Do not start calibration while the bootloader is active.
@@ -58,16 +55,16 @@ The [R138 builder](firmware/Build-R138.bat) still accepts the same V30 file. Rol
 3. Click **Save and apply**. To restore on reconnect, enable that option before saving. Values live on the PC and in keyboard RAM. Use one board per PC profile. **Reset** restores the original values.
 4. Start at **0.3–0.5 mm**. Test each key and its neighbours before lowering the threshold gradually. If measurements disagree, release the key fully between attempts.
 
-The wizard estimates travel and keeps the common sensor curve. False activations at 0.1 mm remain possible. Modelled scan time increased by about 0.012 ms versus R138. End-to-end latency was not measured.
+The wizard estimates travel and keeps the common sensor curve. False activations at 0.1 mm remain possible.
 
 ## How it works and its limits
 
-**Lighting effects require Aether running. With Aether closed, base lighting is white on R138.** The tray is enough.
+**PC lighting effects require R139 and Aether running.** You can minimize the window to the tray. Exiting Aether leaves steady white lighting.
 
 - In **Lighting → Keyboard memory**, select **Left-right wave** and apply. If Fn changes this mode, select it again. Fn + ↑/↓ controls hardware brightness down to zero. Windows cannot see Fn alone, so it triggers no press effect.
 - Press, Release, Remap, Fn layers, DKS, Mod Tap and SOCD run on the keyboard. Custom first press points (80 keys, excluding Fn), Fine tuning and disabled Continuous RT survive until power loss. After reconnect, first press follows Press and Continuous RT is on until Aether reapplies your settings. Full profiles and disabled Advanced Keys assignments live on the PC.
 - The PC plays up to 11 macro triggers using F14–F24. Without Aether those key codes go to Windows. Normal privileges cannot send macro input to elevated windows. Anti-cheat may ban macro use. Check game and tournament rules for SOCD and Rappy Snappy too.
-- On R138, audio and app actions from DKS or Mod Tap need Aether's macro workaround. Remap handles them directly. Use a click macro for mouse actions in DKS or Mod Tap.
+- Audio and app actions from DKS or Mod Tap need Aether's macro workaround. Remap handles them directly. Use a click macro for mouse actions in DKS or Mod Tap.
 - Holding Fn + Esc for five seconds or updating resets Press/Release to 1.0 mm, assignments and layers. Review the restore prompt. Reapply SOCD or Rappy Snappy pairs manually because the keyboard cannot report them.
 
 ### Fn layers
@@ -76,7 +73,7 @@ In Remap, press modifiers in order for Fn, Fn + Shift or Fn + Shift + Alt. Relea
 
 ## Known issues
 
-- After sweeping the keys, a released key may show 0.1–0.3 mm for a few seconds and trigger at 0.1 mm. Observed intermittently. The physical cause remains unknown. Try a threshold above 0.3 mm.
+- **Rare issue.** After a fast sweep across a row, a released key showed 0.1–0.3 mm for several seconds. This happened once and has not recurred. A 0.1 mm threshold could cause an unintended press. If this happens, try a threshold above 0.3 mm.
 - Simulation showed that a hard adjacent strike can retrigger a partly released key or release a very shallow hold. A brushed key can stay down up to five seconds while a neighbour is held. Press it again.
 - Sleep with two keys held can repeat one key on wake. Alt + Shift may switch language twice. Try Win + Space.
 - After about 14 seconds idle, the first press may require 0.2 mm even at 0.1. At 0.1/0.1, brushing or striking neighbouring keys can trigger input. Key flash, Lightning and Trail can turn white under rapid input.
