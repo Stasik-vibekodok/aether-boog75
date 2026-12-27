@@ -36,7 +36,7 @@ from boog75_light import LightService, LayerArt, DEPTH, REACTIVE, background, ca
 import boog75_tray
 from boog75_sight import Sight
 
-VERSION = '2.18.1'
+VERSION = '2.18.2'
 log = logging.getLogger('aether.boog75')
 
 ROOT = Path(__file__).resolve().parent
@@ -1027,7 +1027,14 @@ def main():
         assert (ROOT/'ui/index_runtime.html').stat().st_size>100000
         import pystray, PIL.Image
         assert callable(pystray.Icon) and (ROOT/'ui/assets/logo.png').is_file()
-        print('BOOG75 2.18.1 package self-test passed (no hardware accessed).')
+        if os.name == 'nt':
+            icon = boog75_tray._icon_class(pystray)('aether-icon-test')
+            try:
+                icon._assert_icon_handle()
+                assert icon._icon_handle
+            finally:
+                icon._release_icon()
+        print('BOOG75 2.18.2 package self-test passed (no hardware accessed).')
         return
     _start_log()
     import webview
@@ -1047,6 +1054,9 @@ def main():
         inst.release()
         pc.tell()
         return
+    if os.name == 'nt':
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('AetherHE.BOOG75')
     hidden = boog75_tray.AUTOSTART_FLAG in sys.argv[1:]
     api = Boog75Api()
     tray = boog75_tray.Tray(api._light, api._shutdown)

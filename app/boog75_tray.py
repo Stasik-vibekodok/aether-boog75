@@ -68,6 +68,31 @@ def set_autostart(on):
     return get_autostart()
 
 
+def _icon_class(pystray):
+    if os.name != 'nt':
+        return pystray.Icon
+    from pystray._util import win32
+    from ctypes import windll
+
+    class AetherIcon(pystray.Icon):
+        def _assert_icon_handle(self):
+            if self._icon_handle:
+                return
+            try:
+                # Same lifetime as the native pystray handle. No temporary ICO.
+                self._icon_handle = win32.LoadImage(
+                    None, str(ROOT / 'ui/assets/logo.ico'), win32.IMAGE_ICON,
+                    windll.user32.GetSystemMetrics(49),  # SM_CXSMICON
+                    windll.user32.GetSystemMetrics(50),  # SM_CYSMICON
+                    win32.LR_LOADFROMFILE)
+                if self._icon_handle:
+                    return
+            except OSError:
+                log.warning('Cannot load tray ICO. Falling back to PNG.', exc_info=True)
+            super()._assert_icon_handle()
+    return AetherIcon
+
+
 def _load():
     try:
         import pystray
@@ -119,8 +144,9 @@ class Tray:
         if not pystray:
             return False
         try:
-            self.icon = pystray.Icon('aether-boog75', Image.open(ROOT / 'ui/assets/logo.png'),
-                                     APP, self.menu(pystray))
+            with Image.open(ROOT / 'ui/assets/logo.png') as image:
+                self.icon = _icon_class(pystray)('aether-boog75', image.convert('RGBA'),
+                                                 APP, self.menu(pystray))
             self.icon.run_detached()
             self.available = True
             self.light.on_change = self.refresh
