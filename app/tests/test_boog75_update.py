@@ -1,4 +1,5 @@
 """A firmware update beside a running program: the boot loader is left alone, the settings are remembered. Never hardware."""
+import hashlib
 import base64, inspect, json, logging, re, sys, threading, types
 from pathlib import Path
 from types import SimpleNamespace
@@ -184,9 +185,6 @@ def pad(tmp_path, monkeypatch, bus):
     r.flash = flash; return r
 
 
-def b64(p): return base64.b64encode(Path(p).read_bytes()).decode()
-
-
 def test_prepare_update_ask_compare_restore(pad):
     api, dev = pad.api, pad.dev; assert api.read()['ok']
     assert api.apply([32, 46], '0.1', '0.2')['ok']
@@ -332,14 +330,82 @@ def test_the_known_files_are_those_of_the_safety_document():
     assert never == {'R124', 'R127', 'R130', 'R131', 'R132'} == {re.search(r'([RN]\d{3})', line).group(1) for line in text.splitlines() if '.hex`' in line and re.search('не ставить', line, re.I)}
 
 
-@pytest.mark.parametrize('number,name,verdict,stop', [('21-MCU1-R139', 'R139', 'new', False), ('20-MCU1-R138', 'R138', 'good', False), ('19-MCU1-R137', 'R137', 'good', False), ('18-MCU1-R136', 'R136', 'good', False), ('12-MCU1-R130', 'R130', '2mm', True),
-                                                      ('13-MCU1-R131', 'R131', '2mm', True), ('14-MCU1-R132', 'R132', '2mm', True), ('02-Return-DW01', 'DW01', 'old', False)])
-def test_a_chosen_file(pad, number, name, verdict, stop):
-    if not (Path(__file__).resolve().parents[2] / "firmware/R104/out" / number).is_dir():
-        pytest.skip("Private firmware images are excluded from the public source")
-    p, = (Path(__file__).resolve().parents[2] / 'firmware/R104/out' / number).glob('*.hex')
-    r = pad.api.update_file('C:\\x\\' + p.name, b64(p)); assert r['ok'] and (r['file']['name'], r['file']['verdict'], r['file']['stop'], r['file']['file']) == (name, verdict, stop, p.name)
-    assert pad.api.update_status()['firmware']['guess'] == ('R138' if stop else name) and not pad.dev.writes
+# Pin the public reference digests independently of the runtime catalogue.
+@pytest.mark.parametrize('name,verdict,stop,folder,reference', [
+    ('R139', 'new', False, '21-MCU1-R139',
+     '0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b'),
+    ('R138', 'good', False, '20-MCU1-R138',
+     '5e851e3073d02daa4baf21d1f8b74d5862efddc6ac4f5ea8b05d516612293c27'),
+    ('R137', 'good', False, '19-MCU1-R137',
+     '1c12a58e9473cfc20c7df79f0515dff69d6306450aef807d0de695c4d40489df'),
+    ('R136', 'good', False, '18-MCU1-R136',
+     'd04505074d4ecbfd0bca1e36674491244be3acac98456350c1cdf10a7102b05b'),
+    ('R130', '2mm', True, '12-MCU1-R130',
+     'fff101c8415477157b5987d8e90c6a3e9eb53eef54f7f116d3dd0c1ce7ae4883'),
+    ('R131', '2mm', True, '13-MCU1-R131',
+     'ffbdc62be9f8f7162dab79a3459643d214d8b26bb9d65572a2ab426c08078eb7'),
+    ('R132', '2mm', True, '14-MCU1-R132',
+     'f69c143ac6bb74d5a29e045fce8c5edc01087e9acd3dd4500332cf244e7bd497'),
+    ('DW01', 'old', False, '02-Return-DW01',
+     'f8fa24db601fc8d4f7ef68873b4608ed820a57016aee3ded9483a75650d2b079'),
+    ('R124', 'replaced', True, None,
+     'd871f0e26d36f5894a9c4e8c032c2a203c6002bf7a2706aa27d428906d7dd669'),
+    ('R127', 'nolight', True, None,
+     '5c8475c9aa544c41dd5311f182ee5c1a1e37e2158dffdb6deba75f4334d34a36'),
+])
+def test_a_chosen_file(pad, monkeypatch, name, verdict, stop, folder, reference):
+    entry = F.KNOWN[reference]
+    assert entry == (name, verdict)
+    assert (verdict in F.NEVER) is stop
+
+    def choose(filename, data):
+        encoded = base64.b64encode(data).decode('ascii')
+        result = pad.api.update_file('C:\\x\\' + filename, encoded)
+        assert result['ok'], result
+        assert not pad.dev.writes
+        info = result['file']
+        assert info['file'] == filename
+        assert info['size'] == len(data)
+        assert info['sha'] == hashlib.sha256(data).hexdigest()
+        return info
+
+    def check_known(info):
+        assert (info['name'], info['verdict'], info['stop']) == (name, verdict, stop)
+        assert pad.api.update_status()['firmware']['guess'] == ('R138' if stop else name)
+        assert pad.api._firmware.picked == (None if stop else name)
+        assert not pad.dev.writes
+
+    # Inert text, never a firmware image. The filename alone must not identify it.
+    filename = name + '.hex'
+    sample = b':offline test only / ' + name.encode('ascii')
+    digest = hashlib.sha256(sample).hexdigest()
+    assert digest not in F.KNOWN
+    assert choose(filename, sample)['name'] is None
+    assert pad.api._firmware.picked is None
+
+    # Exercise the real decoder, digest, catalogue lookup, stop policy and API.
+    # Only this test-local copy recognises the synthetic bytes.
+    with monkeypatch.context() as patch:
+        patch.setattr(F, 'KNOWN', {**F.KNOWN, digest: entry})
+        changed = choose(filename, sample[:-1] + b'!')
+        assert changed['name'] is None and changed['verdict'] == 'unknown'
+        assert pad.api._firmware.picked is None
+        check_known(choose('renamed.hex', sample))
+
+    assert digest not in F.KNOWN
+    assert choose('renamed.hex', sample)['name'] is None
+
+    # Preserve the original file-based check when local references are present.
+    if folder:
+        directory = Path(__file__).resolve().parents[2] / 'firmware/R104/out' / folder
+        if directory.is_dir():
+            image, = directory.glob('*.hex')
+            data = image.read_bytes()
+            assert hashlib.sha256(data).hexdigest() == reference
+            # Start without the synthetic selection so it cannot mask a missed pick.
+            with monkeypatch.context() as patch:
+                patch.setattr(pad.api, '_firmware', F.Firmware(pad.folder / 'reference.json'))
+                check_known(choose(image.name, data))
 
 
 def test_unknown_and_wrong_files(pad):

@@ -6,9 +6,17 @@
 
 Use [step 3](../DEVELOPMENT.md). `app/tools/run_boog75_offline_tests.py` redirects home and app folders to a temporary location, disables pytest plugin autoload, clears BOOG75_ENABLE_WRITE and replaces HID enumeration and device constructors with failing stubs. It discovers `app/tests/test_boog75*.py`. Keep new tests under this pattern and use synthetic inputs. The runner cannot protect against arbitrary native code or subprocesses. Review those first.
 
-2.18.2 results in both a restricted Windows sandbox and a regular Windows environment with Python 3.12.4 and Node 20.16.0: **1129 passed, 8 skipped**. Eight file recognition cases in test_boog75_update lack private images. Leave them skipped. Do not assume other skips are expected. Verify package imports, layout, HTML and icon with the build's self-test. It does not exercise rendering or real USB.
+2.18.2 results in both a restricted Windows sandbox and a regular Windows environment with Python 3.12.4 and Node 20.16.0: **1139 passed, 0 skipped**. Investigate any skips in this environment. Verify package imports, layout, HTML and icon with the build's self-test. It does not exercise rendering or real USB.
 
 The `test_boog75_ui_build.py` test copies the UI sources and layout to a temporary folder without the generated HTML or compiled JS in build. It checks compilation and six embedded fonts. The test skips when Node.js is missing from PATH. For UI changes install Node.js 20 and confirm the test ran.
+
+### File recognition without firmware images
+
+In `app/tests/test_boog75_update.py`, `test_a_chosen_file` covers R139, R138, R137, R136, DW01 and all five prohibited versions R124, R127, R130, R131 and R132. It first checks fixed public SHA-256 digests, names, verdicts and stop decisions against the application catalogue. A separate test compares the entire catalogue with the [safety table](SAFETY.md#sha-256).
+
+The test then passes inert Base64-encoded text through `update_file`. A temporary copy of the catalogue associates the text digest with the verified entry. The application decodes the input, computes SHA-256 and makes the decision. Assertions cover the basename, size, version selection, stop flag and absence of device writes. Renaming does not change identification. Changing one byte yields unknown. Outside the temporary mapping the original text is also unrecognised.
+
+The public run verifies application logic. It cannot certify absent image contents or firmware safety. For the original eight cases, if the legacy local directory exists, the test additionally requires exactly one HEX matching the expected digest and checks it through the normal application catalogue. Keep images out of Git.
 
 ### Windows registry isolation
 
@@ -26,6 +34,7 @@ Test suffixes below follow `test_boog75_`. Exercise negative paths with fakes an
 | --- | --- | --- |
 | UI | preview, v191 | Browser preview, RU/EN, narrow window, no bridge |
 | Tray and isolation | isolation, light, frozen | Missing startup entry, permission denial, blocked writes, menu synchronisation |
+| File recognition | update | Digest, blocked selection, changed byte, no device writes |
 | USB | update, isolation, safety, hardened | Wrong interface, loader, timeout, no extra write |
 | RGB | light, shows, screen, lighting_pro | Delta, dropped frame, Fn, unplug and replug |
 | RT | points, distances, rt_toggle, trigger_modes | First press vs repeat, limits, loss of RAM |

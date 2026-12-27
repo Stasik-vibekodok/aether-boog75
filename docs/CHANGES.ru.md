@@ -18,7 +18,7 @@
 | Перевод | src/app.jsx → BOOG75_RU, boog75Status | tx компонента, tray, BOOG75-INSTALLER.iss | сверить RU/EN, динамические ошибки и запасной текст |
 | Автозапуск Windows | tray, web.light_autostart | tests/conftest.py, offline_autostart | isolation, light, frozen · не трогать реестр пользователя |
 | Иконка | ui/assets/logo.ico, ui/assets/logo.png | tray, web, BUILD-BOOG75-EXE.bat, BOOG75-INSTALLER.iss | frozen + самотест EXE · ярлыки и трей |
-| Распознавание прошивки | firmware (Python + JSX), update | ../docs/SAFETY.md, web, drivers/boog75.py | update, safety · при неизвестном файле остановиться даже при простом предупреждении, функции подтверждать отдельно |
+| Распознавание прошивки | firmware (Python + JSX), update | ../docs/SAFETY.md, tests/test_boog75_update.py, web, drivers/boog75.py | update, safety · при неизвестном файле остановиться даже при простом предупреждении, функции подтверждать отдельно |
 | Установщик | BOOG75-INSTALLER.iss | BUILD-BOOG75-INSTALLER.bat, описание версии | компиляция · сохранить AppId, пути и настройки |
 | Fn, Remap | remap, layers, codes | web.layers_write, drivers/boog75.py | layers, remap · неопределённость при потере ответа |
 | Полный профиль | profiles, full_profiles, profile_pc | bindings, web.apply_full_profile | whole_profile, resync · частичное применение и откат |
