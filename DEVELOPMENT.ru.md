@@ -43,7 +43,7 @@ $env:PYTHONUTF8 = '1'
 .\release\buildenv\Scripts\python.exe app/tools/run_boog75_offline_tests.py
 ```
 
-См. [ожидаемые результаты](docs/TESTING.ru.md). Не заменяйте эту команду обычным pytest или START-BOOG75.bat.
+Для автономных тестов не нужны права администратора или доступ к ключу автозапуска Windows. См. [ожидаемые результаты](docs/TESTING.ru.md). Не заменяйте эту команду обычным pytest или START-BOOG75.bat.
 
 ## 4. Установщик и переносимая папка
 

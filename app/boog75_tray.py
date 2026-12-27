@@ -8,6 +8,11 @@ from pathlib import Path
 import sys
 import threading
 
+if os.name == 'nt':
+    import winreg
+else:
+    winreg = None
+
 log = logging.getLogger('aether.tray')
 ROOT = Path(__file__).resolve().parent
 APP = 'Aether HE · BOOG75'
@@ -43,7 +48,6 @@ def autostart_command():
 def get_autostart():
     if os.name != 'nt':
         return dict(supported=False, enabled=False)
-    import winreg
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
             value, _ = winreg.QueryValueEx(k, RUN_NAME)
@@ -56,7 +60,6 @@ def get_autostart():
 def set_autostart(on):
     if os.name != 'nt':
         raise OSError('Start with Windows is only available on Windows')
-    import winreg
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
         if on:
             winreg.SetValueEx(k, RUN_NAME, 0, winreg.REG_SZ, autostart_command())

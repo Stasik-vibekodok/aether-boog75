@@ -43,7 +43,7 @@ $env:PYTHONUTF8 = '1'
 .\release\buildenv\Scripts\python.exe app/tools/run_boog75_offline_tests.py
 ```
 
-See [expected results](docs/TESTING.md). Do not substitute a bare pytest invocation or START-BOOG75.bat.
+Offline tests require neither administrator rights nor access to the Windows startup key. See [expected results](docs/TESTING.md). Do not substitute a bare pytest invocation or START-BOOG75.bat.
 
 ## 4. Installer and portable folder
 

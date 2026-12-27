@@ -1,6 +1,8 @@
 """conftest.py at work: the settings of the owner and the keyboard are out of reach of every test."""
 import os
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import hid
 import pytest
@@ -15,6 +17,35 @@ def test_the_profile_is_a_temporary_one():
 
 
 def test_there_is_no_usb():
-    for call in (hid.enumerate, hid.device):
+    for call in (hid.enumerate, hid.device, hid.Device):
         with pytest.raises(AssertionError):
             call()
+
+
+def test_autostart_is_isolated(offline_autostart, monkeypatch):
+    import boog75_tray as tray
+
+    # Even a regression re-importing winreg inside set_autostart must never
+    # reach the user's Run key when this test exercises both write paths.
+    monkeypatch.setitem(sys.modules, 'winreg', None)
+    assert tray.winreg is offline_autostart
+    monkeypatch.setattr(tray, 'os', SimpleNamespace(name='nt'))
+    assert tray.get_autostart() == dict(supported=True, enabled=False)
+    for on in (True, False):
+        with pytest.raises(pytest.fail.Exception, match="startup writes"):
+            tray.set_autostart(on)
+
+
+def test_autostart_access_denied_is_not_reported_as_disabled(offline_autostart, monkeypatch):
+    import boog75_tray as tray
+    from boog75_web import Boog75Api
+
+    def denied(*args):
+        raise PermissionError("registry denied")
+
+    monkeypatch.setattr(tray, 'os', SimpleNamespace(name='nt'))
+    monkeypatch.setattr(offline_autostart, 'OpenKey', denied)
+    with pytest.raises(PermissionError, match="registry denied"):
+        tray.get_autostart()
+    api = Boog75Api(driver=SimpleNamespace())
+    assert api.light_status() == {'ok': False, 'error': 'registry denied'}

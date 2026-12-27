@@ -8,6 +8,8 @@ import sys
 import tempfile
 import types
 
+import pytest
+
 if 'boog75-tests-' not in os.environ.get('LOCALAPPDATA', ''):          # tools/run_boog75_offline_tests.py has done the same already
     _home = tempfile.mkdtemp(prefix='boog75-tests-')
     atexit.register(shutil.rmtree, _home, ignore_errors=True)
@@ -24,3 +26,23 @@ if getattr(sys.modules.get('hid'), '__file__', None) or 'hid' not in sys.modules
     _hid = types.ModuleType('hid')
     _hid.enumerate = _hid.device = _hid.Device = _denied
     sys.modules['hid'] = _hid
+
+
+@pytest.fixture(autouse=True)
+def offline_autostart(monkeypatch):
+    """Only the tray sees this registry. No user startup entry, no real writes."""
+    import boog75_tray as tray
+
+    def open_key(root, path):
+        assert root is registry.HKEY_CURRENT_USER and path == tray.RUN_KEY
+        raise FileNotFoundError(path)
+
+    def deny_write(*args, **kwargs):
+        pytest.fail("Windows startup writes are forbidden in offline tests")
+
+    registry = types.SimpleNamespace(
+        HKEY_CURRENT_USER=object(), OpenKey=open_key, CreateKey=deny_write,
+        SetValueEx=deny_write, DeleteValue=deny_write,
+    )
+    monkeypatch.setattr(tray, "winreg", registry)
+    return registry

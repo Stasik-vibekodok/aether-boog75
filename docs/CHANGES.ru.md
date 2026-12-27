@@ -16,6 +16,7 @@
 | Макросы | macros (Python + JSX) | keys, bindings, codes, profile_pc | macros · дубли меток и случайный запуск |
 | Калибровка | calibration, web.calibration, src/app.jsx | points, apv1_codec.py | calibration · старые отсчёты, переподключение, чужая версия |
 | Перевод | src/app.jsx → BOOG75_RU, boog75Status | tx компонента, tray, BOOG75-INSTALLER.iss | сверить RU/EN, динамические ошибки и запасной текст |
+| Автозапуск Windows | tray, web.light_autostart | tests/conftest.py, offline_autostart | isolation, light, frozen · не трогать реестр пользователя |
 | Иконка | ui/assets/logo.ico, ui/assets/logo.png | tray, web, BUILD-BOOG75-EXE.bat, BOOG75-INSTALLER.iss | frozen + самотест EXE · ярлыки и трей |
 | Распознавание прошивки | firmware (Python + JSX), update | ../docs/SAFETY.md, web, drivers/boog75.py | update, safety · при неизвестном файле остановиться даже при простом предупреждении, функции подтверждать отдельно |
 | Установщик | BOOG75-INSTALLER.iss | BUILD-BOOG75-INSTALLER.bat, описание версии | компиляция · сохранить AppId, пути и настройки |

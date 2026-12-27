@@ -16,6 +16,7 @@ Paths start in `app/`. UI paths start in `ui/runtime_src/`, component names expa
 | Macros | macros (Python + JSX) | keys, bindings, codes, profile_pc | macros · avoid duplicate markers and unintended launch |
 | Calibration | calibration, web.calibration, src/app.jsx | points, apv1_codec.py | calibration · stale samples, reconnect, wrong firmware |
 | Translation | src/app.jsx → BOOG75_RU, boog75Status | component tx, tray, BOOG75-INSTALLER.iss | review RU/EN errors and fallback text |
+| Windows startup | tray, web.light_autostart | tests/conftest.py, offline_autostart | isolation, light, frozen · keep the user registry untouched |
 | Icon | ui/assets/logo.ico, ui/assets/logo.png | tray, web, BUILD-BOOG75-EXE.bat, BOOG75-INSTALLER.iss | frozen + EXE self-test · shortcuts and tray |
 | Firmware recognition | firmware (Python + JSX), update | ../docs/SAFETY.md, web, drivers/boog75.py | update, safety · stop on unknown even if only warned, require evidence per capability |
 | Installer | BOOG75-INSTALLER.iss | BUILD-BOOG75-INSTALLER.bat, release notes | compile · preserve AppId, paths, user settings |
