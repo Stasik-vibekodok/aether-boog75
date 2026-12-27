@@ -1,6 +1,6 @@
 # Aether HE for BOOG75 HE · 2.18.2
 
-[Download 2.18.2 for Windows](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.18.2) · Pre-release
+[Download 2.18.2 for Windows](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.18.2)
 
 [Русский](README.ru.md) · Unofficial Windows fork of [Aether HE by MrWhosNexus and contributors](https://github.com/MrWhosNexus/Aether-HE). Independent of Meletrix, Wuque Studio and the upstream project.
 
@@ -78,9 +78,16 @@ In Remap, press modifiers in order for Fn, Fn + Shift or Fn + Shift + Alt. Relea
 - Sleep with two keys held can repeat one key on wake. Alt + Shift may switch language twice. Try Win + Space.
 - After about 14 seconds idle, the first press may require 0.2 mm even at 0.1. At 0.1/0.1, brushing or striking neighbouring keys can trigger input. Key flash, Lightning and Trail can turn white under rapid input.
 
+## Verified
+
+Testing on the BOOG75 HE covered the Windows EXE with the keyboard connected, Fine tuning and the Russian interface. Installation, uninstallation and upgrade paths were also tested.
+
 ## Still unverified
 
-Other boards, ISO geometry, Windows 10, native EXE operation with hardware, uninstall and all upgrade paths, full-screen games with Screen colours, sleep during effects, Fine tuning on hardware and an end-user review of Russian text.
+- Other keyboard units and the ISO layout.
+- Running Aether on Windows 10.
+- Screen colours in full-screen games.
+- Whether the active lighting effect resumes when Windows wakes from sleep without restarting Aether.
 
 ## Source and credits
 
