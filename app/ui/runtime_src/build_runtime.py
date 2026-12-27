@@ -1,19 +1,9 @@
 #!/usr/bin/env python3
-"""Build ui/index_runtime.html — the native-shell UI with the HID bridge baked
-into the React source (no DOM/CSS scraping).
+"""Build the offline BOOG75 UI from checked-in sources with Python and Node.js.
 
-Pipeline:
-  1. Resolve @font-face url("<uuid>") in head_inner.html to self-contained
-     data: URIs (pulled from the original bundle's manifest) and drop the
-     Google Fonts <link>s so the page is fully offline.
-  2. Babel-compile the JSX modules with the bundle's own @babel/standalone.
-  3. Concatenate React + ReactDOM + Tailwind (verbatim) and the compiled
-     modules into one standalone HTML, in dependency order.
-
-Run:  venv-web/bin/python ui/runtime_src/build_runtime.py    (plain python3 is fine too)
+Run from the repository root: python app/ui/runtime_src/build_runtime.py
 """
 import base64
-import gzip
 import json
 import os
 import re
@@ -21,41 +11,8 @@ import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 UI = os.path.dirname(HERE)
-BUNDLE = os.path.join(UI, "index.html")
 OUT = os.path.join(UI, "index_runtime.html")
 BUILD = os.path.join(HERE, "build")
-os.makedirs(BUILD, exist_ok=True)
-
-
-def load_manifest():
-    html = open(BUNDLE, encoding="utf-8", errors="replace").read()
-    m = re.search(r'<script type="__bundler/manifest">(.*?)</script>', html, re.S)
-    return json.loads(m.group(1).strip())
-
-
-def asset_bytes(entry):
-    raw = base64.b64decode(entry["data"])
-    if entry.get("compressed"):
-        raw = gzip.decompress(raw)
-    return raw
-
-
-def resolve_fonts(head, manifest):
-    """Replace url("<uuid>") with data: URIs; strip Google Fonts links."""
-    def repl(m):
-        uuid = m.group(1)
-        e = manifest.get(uuid)
-        if not e:
-            return m.group(0)
-        mime = e.get("mime", "font/woff2")
-        b64 = base64.b64encode(asset_bytes(e)).decode("ascii")
-        return f'url("data:{mime};base64,{b64}")'
-
-    head = re.sub(r'url\(["\']?([0-9a-f-]{36})["\']?\)', repl, head)
-    # Drop network font links (preconnect / googleapis / gstatic).
-    head = re.sub(r'<link\b[^>]*(fonts\.googleapis|fonts\.gstatic)[^>]*>', "", head)
-    return head
-
 
 FONT_FILES = {
     "instrument-serif-400": "fonts/instrument-serif-400.woff2",
@@ -74,7 +31,7 @@ def embed_local_fonts(head):
         key = m.group(1)
         path = FONT_FILES.get(key)
         if not path:
-            return m.group(0)
+            raise ValueError(f"Unknown local font: {key}")
         raw = open(os.path.join(HERE, path), "rb").read()
         b64 = base64.b64encode(raw).decode("ascii")
         return f'url("data:font/woff2;base64,{b64}")'
@@ -83,11 +40,12 @@ def embed_local_fonts(head):
         repl, head)
 
 
-def compile_jsx(manifest):
+def compile_jsx():
+    os.makedirs(BUILD, exist_ok=True)
     babel = os.path.join(HERE, "vendor", "babel.js")
     # Dependency order matters: desktop.jsx + workspace files must come BEFORE
     # app.jsx so app.jsx can read window.AetherDesktop / window.AetherWorkspaces.
-    # Workspace files (src/workspaces/*.jsx) are auto-discovered so later waves
+    # Workspace files (workspaces/*.jsx) are auto-discovered so later waves
     # can drop in keymap.jsx / lighting.jsx / etc. without editing this list.
     ws_dir = os.path.join(HERE, "workspaces")
     ws_jobs = []
@@ -118,7 +76,7 @@ def compile_jsx(manifest):
         ("src/app.jsx", "app.js"),
     ]
     pairs = [[os.path.join(HERE, i), os.path.join(BUILD, o)] for i, o in jobs]
-    print("Compiling JSX with bundled Babel…")
+    print("Compiling JSX with bundled Babel...")
     subprocess.run(
         ["node", os.path.join(HERE, "compile.cjs"), babel, json.dumps(pairs)],
         check=True,
@@ -127,13 +85,10 @@ def compile_jsx(manifest):
 
 
 def main():
-    manifest = load_manifest()
+    with open(os.path.join(HERE, "head_inner.html"), encoding="utf-8") as stream:
+        head = embed_local_fonts(stream.read())
 
-    head = open(os.path.join(HERE, "head_inner.html"), encoding="utf-8").read()
-    head = resolve_fonts(head, manifest)
-    head = embed_local_fonts(head)
-
-    compiled = compile_jsx(manifest)
+    compiled = compile_jsx()
 
     def vendor(name):
         return open(os.path.join(HERE, "vendor", name), encoding="utf-8", errors="replace").read()
@@ -183,10 +138,6 @@ def main():
 </body>
 </html>
 """
-    open(OUT, "w", encoding="utf-8").write(html)
-    kb = len(html) / 1024
-    print(f"\nWrote {OUT}  ({kb:.0f} KB)")
-
     # Offline assertion: no live network references for fonts/assets. Scoped to
     # actual resource-loading contexts (href=/src=/url(...) and the Google Fonts
     # domains) rather than any bare "http(s)://" substring — react.js/react-dom.js/
@@ -198,6 +149,11 @@ def main():
     banned |= set(re.findall(r'url\(\s*["\']?https?://[^)"\']*', html))
     if banned:
         raise SystemExit(f"Offline check failed: network references present: {banned}")
+
+    with open(OUT, "w", encoding="utf-8") as stream:
+        stream.write(html)
+    kb = len(html) / 1024
+    print(f"\nWrote {OUT}  ({kb:.0f} KB)")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,9 @@
 
 Use [step 3](../DEVELOPMENT.md). `app/tools/run_boog75_offline_tests.py` redirects home and app folders to a temporary location, disables pytest plugin autoload, clears BOOG75_ENABLE_WRITE and replaces HID enumeration and device constructors with failing stubs. It discovers `app/tests/test_boog75*.py`. Keep new tests under this pattern and use synthetic inputs. The runner cannot protect against arbitrary native code or subprocesses. Review those first.
 
-Public 2.18.2 baseline on Windows with Python 3.12.4 and Node 20.16.0: **1126 passed, 8 skipped**. Eight file recognition cases in test_boog75_update lack private images. Leave them skipped. Do not assume other skips are expected. Verify package imports, layout, HTML and icon with the build's self-test. It does not exercise rendering or real USB.
+Public 2.18.2 baseline on Windows with Python 3.12.4 and Node 20.16.0: **1127 passed, 8 skipped**. Eight file recognition cases in test_boog75_update lack private images. Leave them skipped. Do not assume other skips are expected. Verify package imports, layout, HTML and icon with the build's self-test. It does not exercise rendering or real USB.
+
+The `test_boog75_ui_build.py` test copies the UI sources and layout to a temporary folder without the generated HTML or compiled JS in build. It checks compilation and six embedded fonts. The test skips when Node.js is missing from PATH. For UI changes install Node.js 20 and confirm the test ran.
 
 One restricted Windows sandbox run had 20 failures including effect preference and profile operations. One failure path was reproduced. light_status calls boog75_tray.get_autostart. When Windows denies read access to the current user’s startup registry key (WinError 5), the API can return an error instead of lighting data. This does not establish the cause of every failure. The suite passed in a regular Windows environment. If results diverge, compare dependencies and temporary folder access, retain the first failure and keep HID protection enabled.
 

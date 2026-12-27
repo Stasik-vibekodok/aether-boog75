@@ -21,27 +21,10 @@ All remaining blocks start at the repository root. No npm install or venv activa
 
 Start in `app/ui/runtime_src/src/app.jsx` at `Boog75Preview`. Follow [the change map](docs/CHANGES.md). Edit the JSX and `head_inner.html` styles. Check inline translations as well as BOOG75_RU. A new component must export what the view consumes. Use a local browser with `app/ui/index_runtime.html#boog75-preview` (append the fragment in the address bar) for a visual check without the native bridge. Never launch the desktop shell as a preview.
 
-**Public checkout workaround.** The standalone builder expects a missing legacy index.html manifest and six loose font files. The current header uses six named placeholders in the order of FONT_FILES. Use the committed runtime as the font source before editing generated files. This block supplies an empty legacy manifest and substitutes the embedded fonts in memory, then runs the original compiler. Keep the font order fixed. If the runtime is missing or the font list changed, stop and compare with a fresh checkout.
+Run this command at the repository root. The builder reads local fonts from `app/ui/runtime_src/fonts/`, uses the bundled React, Tailwind and Babel, and invokes Node.js. It needs no network, legacy manifest or previous build output.
 
 ```powershell
-$env:PYTHONUTF8 = '1'
-@'
-from pathlib import Path
-import re, sys
-sys.path.insert(0, 'app/ui/runtime_src')
-import build_runtime as b
-head = Path(b.OUT).read_text(encoding='utf8').split('</head>')[0]
-fonts = re.findall(r'url\("(data:font/woff2;base64,[^"]+)"\)', head)
-assert len(fonts) == len(b.FONT_FILES) == 6
-def embed(source):
-    for key, uri in zip(b.FONT_FILES, fonts):
-        assert source.count('url("' + key + '")') == 1
-        source = source.replace('url("' + key + '")', 'url("' + uri + '")')
-    return source
-b.load_manifest = dict
-b.embed_local_fonts = embed
-b.main()
-'@ | py -3.12 -
+py -3.12 app/ui/runtime_src/build_runtime.py
 ```
 
 Expect 34 modules on this baseline and a new `app/ui/index_runtime.html`. Review it together with `app/ui/runtime_src/build/`. Without source changes Git should show no content diff after line-ending normalization. The EXE script packages the existing HTML.

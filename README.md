@@ -90,7 +90,7 @@ Testing on the BOOG75 HE covered the Windows EXE with the keyboard connected, Fi
 
 ## For developers
 
-Open the repository root in your editor. Start with offline tests without a keyboard.
+Open the repository root in your editor. To rebuild the UI from source, install Node.js 20 and run `py -3.12 app/ui/runtime_src/build_runtime.py`. Start with offline tests without a keyboard.
 
 [AI instructions](AGENTS.md) · [Development](DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md) · [Change map](docs/CHANGES.md)
 

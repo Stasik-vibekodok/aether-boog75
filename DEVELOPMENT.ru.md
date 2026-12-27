@@ -21,27 +21,10 @@ node --version
 
 Начните в `app/ui/runtime_src/src/app.jsx` с `Boog75Preview`. См. [карту изменений](docs/CHANGES.ru.md). Правьте JSX и стили `head_inner.html`. Проверьте встроенные переводы и BOOG75_RU. Новый компонент должен экспортировать то, что использует представление. Для визуальной проверки без нативного моста откройте в обычном браузере `app/ui/index_runtime.html#boog75-preview` (допишите фрагмент в адресной строке). Не запускайте для предпросмотра настольную оболочку.
 
-**Особенность публичного клона.** Сборщик ожидает отсутствующий манифест старого index.html и шесть отдельных шрифтов. Текущий заголовок использует шесть имён в порядке FONT_FILES. Возьмите шрифты из опубликованного runtime до правки сгенерированных файлов. Блок подставляет пустой старый манифест и встроенные шрифты в памяти, затем запускает исходный компилятор. Сохраняйте порядок шрифтов. Если runtime отсутствует или список изменился, остановитесь и сравните со свежим клоном.
+Из корня репозитория выполните одну команду. Сборщик читает локальные шрифты из `app/ui/runtime_src/fonts/`, использует поставляемые React, Tailwind и Babel и запускает Node.js. Сеть, старый манифест и предыдущие результаты сборки не нужны.
 
 ```powershell
-$env:PYTHONUTF8 = '1'
-@'
-from pathlib import Path
-import re, sys
-sys.path.insert(0, 'app/ui/runtime_src')
-import build_runtime as b
-head = Path(b.OUT).read_text(encoding='utf8').split('</head>')[0]
-fonts = re.findall(r'url\("(data:font/woff2;base64,[^"]+)"\)', head)
-assert len(fonts) == len(b.FONT_FILES) == 6
-def embed(source):
-    for key, uri in zip(b.FONT_FILES, fonts):
-        assert source.count('url("' + key + '")') == 1
-        source = source.replace('url("' + key + '")', 'url("' + uri + '")')
-    return source
-b.load_manifest = dict
-b.embed_local_fonts = embed
-b.main()
-'@ | py -3.12 -
+py -3.12 app/ui/runtime_src/build_runtime.py
 ```
 
 Для исходной версии ожидаются 34 модуля и новый `app/ui/index_runtime.html`. Проверяйте его вместе с `app/ui/runtime_src/build/`. Без правки исходников после нормализации окончаний строк содержимое по Git должно совпасть. Сборка EXE упаковывает уже существующий HTML.

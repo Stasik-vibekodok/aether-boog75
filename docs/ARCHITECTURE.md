@@ -15,6 +15,7 @@
 │  │  ├─ runtime_src/
 │  │  │  ├─ src/components/         JSX
 │  │  │  ├─ workspaces/ + vendor/   shared UI / React, Babel, Tailwind
+│  │  │  ├─ fonts/                  WOFF2
 │  │  │  └─ build/                  generated JS
 │  │  └─ index_runtime.html         WebView2
 │  ├─ tools/ + tests/fixtures/      utilities / test data

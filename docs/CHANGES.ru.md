@@ -6,6 +6,7 @@
 
 | Задача | Начало | Зависимости | Тесты и риск |
 | --- | --- | --- | --- |
+| Сборка UI и шрифты | build_runtime.py, compile.cjs, head_inner.html | fonts/, vendor/, ../layouts/boog75.json | ui_build · проверить сборку с нуля и отсутствие внешних ресурсов |
 | Страница | src/app.jsx → Boog75Preview, tab, setTab | src/components/, build_runtime.py, web | preview · сброс старых подтверждений |
 | Стиль | head_inner.html, src/app.jsx | vendor/theme.jsx, board | preview · обрезка при 1000×650, оба языка |
 | Новый эффект | shows, light (Python + JSX) | добавить имя, период, значения, предпросмотр и переводы | shows, light · 81 цвет, стык цикла |
