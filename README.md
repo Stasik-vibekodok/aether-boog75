@@ -19,11 +19,13 @@ Configure actuation depth, Rapid Trigger, remaps and lighting for **BOOG75 HE**.
 
 D22's mean scan period was **0.206 ms shorter** than V30-D1 and **0.820 ms shorter** than R139 in these runs. V30-D1 retains the stock scan routines and adds counters and supporting code. Conditions differed. The period is 1000 / rate in Hz. Measuring key motion to game response requires a separate test.
 
-### Potential downsides of faster R140 scanning
+### How R140 differs from R139
 
-- **Timing variation.** In a 90-second D22 game run, 19 intervals exceeded 1.5 ms (about 0.025%), peaking at 1.601 ms. B398 lighting preparation averaged about 223 µs in those intervals versus 14 µs in sampled regular cycles. This was the largest measured stage difference. These figures do not predict individual key latency.
-- **MCU2 timing margin.** Faster transfers depend on the second controller being ready. D22 and R140 add 2 µs before reading. The D22 receive error counter stayed at zero in this run. Other units and prolonged loads remain untested.
-- **Limits of the evidence.** Final R140 omits the D22 counters. Temperature, power draw and board lifetime were not measured. No link to false presses during hard spacebar presses has been established.
+R140 checks key positions more often. The average scan in the runs above fell from 1.989 to 1.169 ms. A key crossing its threshold just after a scan will usually wait less for the next check. The 0.820 ms difference applies to a full scan cycle. In-game latency savings have not been measured.
+
+- **Some scans take a little longer.** Over 90 seconds of gameplay on D22, 19 intervals exceeded 1.5 ms (about 0.025%, or one in 4,000 intervals). The longest took 1.601 ms, still below the R139 average. This rate describes scan intervals, not the probability of missing a press. Lighting preparation accounted for the largest measured increase.
+- **The sensor controller may need more time to respond.** Reading too early can delay processing of a fresh key position. In a D17 test, there were 34 receive errors in 19,104 attempts with no added delay and zero in 19,104 with an extra 2 µs. D22 and final R140 keep this delay. The D22 game run recorded no receive errors.
+- **What remains unknown.** There is no comparable R139 game run for errors. Final R140 omits diagnostic counters. Short tests cannot establish long-session failure rates, temperature or board lifetime. No link between faster scans and unintended presses above the spacebar has been established.
 
 ![Quick settings](docs/en-main.png)
 
@@ -104,7 +106,7 @@ In Remap, press modifiers in order for Fn, Fn + Shift or Fn + Shift + Alt. Relea
 
 ## Known issues
 
-- **PRESSING THE SPACEBAR HARD CAN TRIGGER KEYS IN THE ROW ABOVE.** Use a light touch on the spacebar.
+- **Unintended presses above the spacebar.** Pressing the spacebar too hard can trigger keys in the row above it. Use a lighter touch.
 - **Rare issue.** After a fast sweep across a row, a released key showed 0.1–0.3 mm for several seconds. This happened once and has not recurred. A 0.1 mm threshold could cause an unintended press. If this happens, try a threshold above 0.3 mm. (Restarting Aether or rebooting my PC helped me. Turning off rapidly changing lighting effects or lowering their brightness also helped.)
 - Simulation showed that a hard adjacent strike can retrigger a partly released key or release a very shallow hold. A brushed key can stay down up to five seconds while a neighbour is held. Press it again.
 - Sleep with two keys held can repeat one key on wake. Alt + Shift may switch language twice. Try Win + Space.
