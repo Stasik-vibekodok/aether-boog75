@@ -44,7 +44,7 @@ Test suffixes below follow `test_boog75_`. Exercise negative paths with fakes an
 | USB | update, isolation, safety, hardened | Wrong interface, loader, timeout, no extra write |
 | RGB | light, shows, screen, lighting_pro | Delta, dropped frame, Fn, unplug and replug |
 | RT | points, distances, rt_toggle, trigger_modes | First press vs repeat, limits, loss of RAM |
-| CAL1 | calibration | Unsupported version, two holds, outliers, reset |
+| CAL1 | calibration | Unsupported version, two holds, outliers, reset, Quick settings layout parity, save badges, input lock while measuring |
 | Remap / Fn | remap, layers, resync | Reserved keys, lost acknowledgement, reset |
 | Macros / profiles | macros, whole_profile | Marker conflicts, stale preview, partial failure |
 | Packaging | frozen, EXE, ZIP, Setup | Inspect _internal, icons, notices, source and version |
