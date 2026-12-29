@@ -1,0 +1,3 @@
+﻿R140 is experimental. I finished this project out of curiosity to see how far I could push the scan rate. I do not plan to use R140 myself and do not recommend it. Choose R139 for everyday use and gaming.
+
+Setup replaces the current Aether installation in the same folder. It does not change keyboard firmware.

@@ -1,6 +1,6 @@
 [English](AGENTS.md)
 
-# Aether HE BOOG75 · 2.18.2 · R140
+# Aether HE BOOG75 · 2.19.0-r140.1 · R140
 Конфигуратор BOOG75 HE на 81 клавишу для Windows x64. Экспериментальная ветка low-latency. По умолчанию работайте автономно.
 
 1. Сначала прочитайте [правила безопасности](docs/SAFETY.ru.md). Найдите задачу в [карте изменений](docs/CHANGES.ru.md), проследите путь в [архитектуре](docs/ARCHITECTURE.ru.md) и перед упрощением проверьте [решения](docs/DECISIONS.ru.md).

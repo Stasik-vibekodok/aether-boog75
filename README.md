@@ -1,23 +1,37 @@
-# Aether HE for BOOG75 HE · R140 · low-latency
+# Aether HE BOOG75 · 2.19.0-r140.1 · R140 experimental
 
-[Download source and R140 builder](https://github.com/Stasik-vibekodok/aether-boog75/archive/refs/heads/low-latency.zip)
+> [!WARNING]
+> R140 is experimental. I finished this project out of curiosity to see how far I could push the scan rate. I do not plan to use R140 myself and do not recommend it. Choose R139 for everyday use and gaming.
+
+[R139 · stable](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0) · [R140 · experimental release](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0-r140.1)
 
 [Русский](README.ru.md) · Unofficial Windows fork of [Aether HE by MrWhosNexus and contributors](https://github.com/MrWhosNexus/Aether-HE). Independent of Meletrix, Wuque Studio and the upstream project.
 
 Configure actuation depth, Rapid Trigger, remaps and lighting for **BOOG75 HE**. The screenshots use a simulated keyboard.
 
+| Windows x64 | Installer | Portable ZIP | Firmware builder |
+|---|---|---|---|
+| [**R139** · stable](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0) | [Setup EXE](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Setup-RU-EN.exe) | [ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Portable.zip) | [Builder R139](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/BOOG75-R139-Builder.zip) |
+| [**R140** · experimental](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0-r140.1) | [Setup EXE](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Setup-RU-EN.exe) | [ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Portable.zip) | [Builder R140](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/BOOG75-R140-Builder.zip) |
+
+Setup and Portable ZIP contain the app only. The firmware builder requires the original V30 file.
+
 ## Choose a firmware branch
 
-- [**main · R139**](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) is the default branch for Aether 2.18.2.
+- [**main · R139**](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) is the default branch for Aether 2.19.0.
 - [**low-latency · R140**](https://github.com/Stasik-vibekodok/aether-boog75/tree/low-latency) targets faster sensor scans. The final R140 build has passed model tests. Hardware measurements use its instrumented D22 predecessor.
 
-| Version | Conditions | MCU1 scan rate | Mean scan period |
-|---|---|---:|---:|
-| [Meletrix V0030](https://meletrix.com/pages/firmwares) · V30-D1 test build | Idle, 90 s | 727.02 Hz | 1.375 ms |
-| R139 | Aether closed, 60 s | 502.75 Hz | 1.989 ms |
-| R140-D22 | In game, 90 s | 855.10 Hz | 1.169 ms |
+### Scan latency comparison
 
-D22's mean scan period was **0.206 ms shorter** than V30-D1 and **0.820 ms shorter** than R139 in these runs. V30-D1 retains the stock scan routines and adds counters and supporting code. Conditions differed. The period is 1000 / rate in Hz. Measuring key motion to game response requires a separate test.
+| Version | Conditions | MCU1 scan rate | Mean scan period | Estimated wait for scan |
+|---|---|---:|---:| ---: |
+| [Meletrix V0030](https://meletrix.com/pages/firmwares) · V30-D1 test build | Idle, 90 s | 727.02 Hz | 1.375 ms | 0.688 ms |
+| R139 | Aether closed, 60 s | 502.75 Hz | 1.989 ms | 0.995 ms |
+| R140-D22 | In game, 90 s | 855.10 Hz | 1.169 ms | 0.585 ms |
+
+With regular scans and random press timing, the average wait is half a scan. On that estimate R140-D22 saves **0.103 ms vs V30-D1** and **0.410 ms vs R139**. R139 takes about 0.307 ms longer than V30-D1. Test conditions differed. End-to-end input latency was not measured.
+
+D22's mean scan period was **0.206 ms shorter** than V30-D1 and **0.820 ms shorter** than R139 in these runs. V30-D1 retains the stock scan routines and adds counters and supporting code.
 
 ### How R140 differs from R139
 
@@ -47,7 +61,9 @@ Select a screenshot to view it at full size.
 
 ## Prepare Aether
 
-**Use the application built from this branch.** The main 2.18.2 installer lacks the R140 file digest. Extract the branch archive and [build Aether for Windows x64](DEVELOPMENT.md). Stop if the application does not identify the file as R140.
+[Installer R140](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Setup-RU-EN.exe) · [Portable ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Portable.zip) · [Builder R140](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/BOOG75-R140-Builder.zip)
+
+Only the experimental app identifies the R140 file by SHA-256. Stop if the file is not recognized.
 
 R140 retains all 81 sensor readings, Rapid Trigger, spacebar rebound protection and CAL1. It speeds up MCU2 transfers, depth conversion and B398 lighting preparation. It adds 2 µs to chip select setup for sensor reads. D22 measurement counters are removed. The device still reports 139 for calibration compatibility. This response cannot distinguish R139 from R140.
 

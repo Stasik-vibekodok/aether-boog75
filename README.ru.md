@@ -1,23 +1,37 @@
-# Aether HE для BOOG75 HE · R140 · low-latency
+# Aether HE BOOG75 · 2.19.0-r140.1 · R140 экспериментальная версия
 
-[Скачать исходники и сборщик R140](https://github.com/Stasik-vibekodok/aether-boog75/archive/refs/heads/low-latency.zip)
+> [!WARNING]
+> R140 — экспериментальная версия. Я довёл работу над ней до конца из интереса, чтобы узнать, насколько можно ускорить опрос клавиш. Сам пользоваться R140 не планирую и вам не рекомендую. Для повседневной работы и игр выбирайте R139.
+
+[R139 · стабильная версия](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0) · [R140 · экспериментальный выпуск](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0-r140.1)
 
 [English](README.md) · Неофициальная версия [Aether HE от MrWhosNexus и участников проекта](https://github.com/MrWhosNexus/Aether-HE). Разработана независимо от Meletrix, Wuque Studio и команды исходного проекта.
 
 Настройка глубины срабатывания, Rapid Trigger, назначений и подсветки **BOOG75 HE**. На снимках показана имитация клавиатуры.
 
+| Windows x64 | Установщик | Portable ZIP | Сборщик прошивки |
+|---|---|---|---|
+| [**R139** · стабильная](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0) | [Setup EXE](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Setup-RU-EN.exe) | [ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Portable.zip) | [Builder R139](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/BOOG75-R139-Builder.zip) |
+| [**R140** · экспериментальная](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0-r140.1) | [Setup EXE](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Setup-RU-EN.exe) | [ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Portable.zip) | [Builder R140](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/BOOG75-R140-Builder.zip) |
+
+Установщик и переносная версия содержат только программу. Для сборки прошивки нужен исходный файл V30.
+
 ## Выбор прошивки
 
-- [**main · R139**](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) — основная ветка для Aether 2.18.2.
+- [**main · R139**](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) — основная ветка для Aether 2.19.0.
 - [**low-latency · R140**](https://github.com/Stasik-vibekodok/aether-boog75/blob/low-latency/README.ru.md) — экспериментальная ветка для более частого опроса датчиков. Финальная R140 проверена на модели. На плате измерена её диагностическая версия D22.
 
-| Версия | Условия | Частота MCU1 | Средний цикл |
-|---|---|---:|---:|
-| [Meletrix V0030](https://meletrix.com/pages/firmwares) · стенд V30-D1 | Покой, 90 с | 727,02 Гц | 1,375 мс |
-| R139 | Aether закрыт, 60 с | 502,75 Гц | 1,989 мс |
-| R140-D22 | Игра, 90 с | 855,10 Гц | 1,169 мс |
+### Сравнение задержки опроса
 
-В этом сравнении цикл D22 короче на **0,206 мс** относительно V30-D1 и на **0,820 мс** относительно R139. V30-D1 сохраняет заводской код сканирования и добавляет счётчики и служебный код. Условия различаются. Период равен 1000 / частота в Гц. Для измерения задержки от движения клавиши до игры нужен отдельный тест.
+| Версия | Условия | Частота MCU1 | Средний цикл | Ожидание опроса, оценка |
+|---|---|---:|---:| ---: |
+| [Meletrix V0030](https://meletrix.com/pages/firmwares) · стенд V30-D1 | Покой, 90 с | 727,02 Гц | 1,375 мс | 0,688 мс |
+| R139 | Aether закрыт, 60 с | 502,75 Гц | 1,989 мс | 0,995 мс |
+| R140-D22 | Игра, 90 с | 855,10 Гц | 1,169 мс | 0,585 мс |
+
+При равномерном сканировании и случайном моменте нажатия ожидание следующего опроса в среднем равно половине цикла. По этой оценке R140-D22 выигрывает около **0,103 мс у V30-D1** и **0,410 мс у R139**. R139 уступает V30-D1 примерно 0,307 мс. Условия тестов различались. Полная задержка от движения клавиши до реакции игры не измерялась.
+
+В этом сравнении цикл D22 короче на **0,206 мс** относительно V30-D1 и на **0,820 мс** относительно R139. V30-D1 сохраняет заводской код сканирования и добавляет счётчики и служебный код.
 
 ### Чем R140 отличается от R139
 
@@ -47,7 +61,9 @@ R140 чаще проверяет положение клавиш. В приве�
 
 ## Подготовка Aether
 
-**Используйте сборку программы из этой ветки.** В установщике 2.18.2 из main нет SHA-256 файла R140. Распакуйте архив ветки и [соберите Aether для Windows x64](DEVELOPMENT.ru.md). Если программа не распознаёт файл как R140, остановитесь.
+[Установщик R140](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Setup-RU-EN.exe) · [Portable ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Portable.zip) · [Builder R140](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/BOOG75-R140-Builder.zip)
+
+Только экспериментальная версия программы распознаёт файл R140 по SHA-256. Если программа не распознаёт файл, остановитесь.
 
 R140 сохраняет обработку всех 81 показаний, Rapid Trigger, защиту пробела и CAL1. Ускорены обмен с MCU2, пересчёт глубины и подготовка подсветки B398. Выдержка после выбора MCU2 увеличена на 2 мкс. Счётчики D22 удалены. В ответ на запрос версии клавиатура сообщает 139 для совместимости с калибровкой. По этому ответу нельзя различить R139 и R140.
 

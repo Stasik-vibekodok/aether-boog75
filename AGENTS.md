@@ -1,6 +1,6 @@
 [Русский](AGENTS.ru.md)
 
-# Aether HE BOOG75 · 2.18.2 · R140
+# Aether HE BOOG75 · 2.19.0-r140.1 · R140
 Windows x64 configurator for the 81-key BOOG75 HE. Experimental low-latency branch. Work offline by default.
 
 1. Read [safety](docs/SAFETY.md) first. Then find your row in [the change map](docs/CHANGES.md), follow [the architecture](docs/ARCHITECTURE.md) and check [decisions](docs/DECISIONS.md) before simplifying code.
