@@ -6,6 +6,19 @@
 
 Configure actuation depth, Rapid Trigger, remaps and lighting for **BOOG75 HE**. The screenshots use a simulated keyboard.
 
+## Choose a firmware branch
+
+- [**main · R139**](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) is the default branch for Aether 2.18.2.
+- [**low-latency · R140**](https://github.com/Stasik-vibekodok/aether-boog75/tree/low-latency) targets faster sensor scans. The final R140 build has passed model tests. Hardware measurements use its instrumented D22 predecessor.
+
+| Version | Conditions | MCU1 scan rate | Mean scan period |
+|---|---|---:|---:|
+| [Meletrix V0030](https://meletrix.com/pages/firmwares) · V30-D1 test build | Idle, 90 s | 727.02 Hz | 1.375 ms |
+| R139 | Aether closed, 60 s | 502.75 Hz | 1.989 ms |
+| R140-D22 | In game, 90 s | 855.10 Hz | 1.169 ms |
+
+D22's mean scan period was **0.206 ms shorter** than V30-D1 and **0.820 ms shorter** than R139 in these runs. V30-D1 retains the stock scan routines and adds counters and supporting code. Conditions differed. The period is 1000 / rate in Hz. Measuring key motion to game response requires a separate test.
+
 ![Quick settings](docs/en-main.png)
 
 ## Interface gallery
