@@ -6,7 +6,8 @@ import os
 import tempfile
 import time
 from pathlib import Path
-from drivers.boog75 import validate_keymap, REMAP_CODES, PROTECTED_INDICES
+from boog75_codes import FN
+from drivers.boog75 import validate_keymap
 
 PAIR=(46,48)
 # Physical-index assignments from the user's ordinary-map capture (not a reset image).
@@ -14,7 +15,8 @@ BASE_CODES=bytes.fromhex('1b707172737475767778797a7b2a24c031323334353637383930bd
 # Nothing reassigned: the capture had F13 set to Print and backslash set to Enter. The same as the table inside firmware V30
 # and as the owner's keyboard answered on 23.12.2026.
 PLAIN_CODES=BASE_CODES[:13]+b'\x7c'+BASE_CODES[14:43]+b'\xdc'+BASE_CODES[44:]
-ELIGIBLE={i:c for i,c in enumerate(BASE_CODES) if (i not in PROTECTED_INDICES and c in REMAP_CODES) or i in (71,78,79,80)}
+# Check every physical target against the factory map, including F13 and backslash.
+ELIGIBLE={i:c for i,c in enumerate(PLAIN_CODES) if i != FN}
 
 def validate_pair(pair):
     if not isinstance(pair,(list,tuple)) or len(pair)!=2 or any(type(i) is not int or i not in ELIGIBLE for i in pair) or pair[0]==pair[1]:

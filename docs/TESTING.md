@@ -32,6 +32,8 @@ For tray changes check `test_boog75_isolation.py` and menu synchronisation in `t
 
 ## Simulation and regression matrix
 
+- `test_boog75_advanced_targets.py` covers all 80 keys across five modes, both pair positions, Fn rejection and remap protection with simulated hardware.
+
 Test suffixes below follow `test_boog75_`. Exercise negative paths with fakes and fixtures. The firmware execution model used in earlier research is unavailable here. Fn layer writes have simulation evidence only.
 
 | Area | Suites | Check before merge |

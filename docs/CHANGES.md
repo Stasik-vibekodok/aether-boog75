@@ -8,6 +8,7 @@ Paths start in `app/`. UI paths start in `ui/runtime_src/`, component names expa
 
 | Task | Start | Dependencies | Tests and risk |
 | --- | --- | --- | --- |
+| Advanced Keys targets | socd.ELIGIBLE, dks.TARGETS | codes.FN, bindings, web | advanced_targets · exclude Fn and preserve Remap |
 | UI build and fonts | build_runtime.py, compile.cjs, head_inner.html | fonts/, vendor/, ../layouts/boog75.json | ui_build · verify a clean build and offline assets |
 | Page | src/app.jsx → Boog75Preview, tab, setTab | src/components/, build_runtime.py, web | preview · reset stale confirmations |
 | Style | head_inner.html, src/app.jsx | vendor/theme.jsx, board | preview · clipping at 1000×650, both languages |

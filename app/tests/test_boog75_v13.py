@@ -14,7 +14,8 @@ def writes(f):
 
 def test_baseline():
     assert len(BASE_CODES)==81 and BASE[::2]==BASE_CODES and BASE[1::2]==bytes(81)
-    assert len(ELIGIBLE)==62 and all(i in ELIGIBLE for i in (32,47,71,78,79,80))
+    assert set(ELIGIBLE)==set(range(81))-{77}
+    assert (ELIGIBLE[13],ELIGIBLE[43])==(0x7c,0xdc)
 
 
 @pytest.mark.parametrize('mode,kind,clear_kind', [('socd',1,2),('rs',2,1)])
