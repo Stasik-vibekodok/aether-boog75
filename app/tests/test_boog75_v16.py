@@ -162,11 +162,12 @@ def test_external_changes_block(setup,where):
 
 
 def test_capacity_offline(setup):
-    f,d,a,c=setup;from boog75_dks import TARGETS
-    table=bytes(f.raw); records=[dict(id=i,kind='dks',slot=i,**dks(t)) for i,t in enumerate(TARGETS[:LIMIT])]
+    f,d,a,c=setup;from boog75_socd import ELIGIBLE
+    targets = [i for i, code in ELIGIBLE.items() if BASE[2*i] == code]
+    table=bytes(f.raw); records=[dict(id=i,kind='dks',slot=i,**dks(t)) for i,t in enumerate(targets[:LIMIT])]
     m,t=materialize(BASE,table,records);assert sum(x==0xda for x in m[::2])==20
     assert slot_packet(records[-1],t)[7]==19
-    with pytest.raises(ValueError):materialize(BASE,table,records+[dict(id=20,kind='toggle',target=TARGETS[20])])
+    with pytest.raises(ValueError):materialize(BASE,table,records+[dict(id=20,kind='toggle',target=targets[20])])
     bad=[*records[:-1],{**records[-1],'slot':0}]
     with pytest.raises(ValueError):materialize(BASE,table,bad)
 
@@ -188,7 +189,7 @@ def test_another_physical_key(setup,kind,old,new,keys):
         assert f.raw[4*49+1]==4 and bytes(f.raw[4*47:4*47+4])==t[4*47:4*47+4] and f.map==m and {p[2] for p in writes(f)[n:]}=={0x70}
     else:           # the keyboard holds one pair: one command with the new keys is all
         sent=writes(f)[n:]; assert len(sent)==1 and sent[0][2]==0x34 and list(new['pair'])==[v for v in sent[0] if v in new['pair']][:2] and f.map==m and bytes(f.raw)==t
-    for bad in (dict(new,target=50) if 'target' in new else dict(new,pair=[50,48]), dict(new,target=0) if 'target' in new else dict(new,pair=[48,48])):       # taken by another assignment, protected
+    for bad in (dict(new,target=50) if 'target' in new else dict(new,pair=[50,48]), dict(new,target=77) if 'target' in new else dict(new,pair=[48,48])):       # taken by another assignment, protected
         n=len(writes(f)); assert not a.bindings_apply(kind,bad,q['id'],True)['ok'] and len(writes(f))==n
     assert not a.bindings_apply('toggle' if kind!='toggle' else 'mt',{'target':51} if kind!='toggle' else mt(51),q['id'],True)['ok']      # still the same kind
     assert apply(a,kind,old,q['id'])[-1]['id']==r['id']; remove(a,r['id']); assert f.map==m and bytes(f.raw)==t

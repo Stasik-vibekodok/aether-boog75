@@ -16,6 +16,8 @@ from test_boog75_v161 import OPT
 from test_boog75_v19 import FullDev, bind, ok, review, switch
 from test_boog75_v3 import RGB
 
+from boog75_codes import FN
+
 W, S, A, D, F13, SPACE = 32, 47, 46, 48, 13, 75
 LOOKS = (0x02, 0x5b, 0x71, 0x19, 0x36)          # the commands that only read; of 0x36 the byte 9 tells
 KINDS = {'dks': OPT, 'mt': dict(target=S, hold=160, tap=65, duration=400), 'toggle': dict(target=49),
@@ -107,7 +109,7 @@ def test_one_that_is_off_is_changed_and_removed_without_the_keyboard(rig):
     for r in managed(a)['records']: ok(a.bindings_switch(r['id'], False, True))
     n = len(dev.writes); mt, pair = managed(a)['off']
     ok(a.bindings_off_save('mt', dict(KINDS['mt'], duration=250, target=49), mt['id'], True)); assert managed(a)['off'][0] == dict(mt, duration=250, target=49)
-    for bad in (dict(KINDS['mt'], duration=5), dict(KINDS['mt'], target=F13), dict(KINDS['mt'], extra=1), dict(target=S), 'x'):
+    for bad in (dict(KINDS['mt'], duration=5), dict(KINDS['mt'], target=FN), dict(KINDS['mt'], extra=1), dict(target=S), 'x'):
         assert not a.bindings_off_save('mt', bad, mt['id'], True)['ok']
     assert not a.bindings_off_save('toggle', dict(target=S), mt['id'], True)['ok'] and not a.bindings_off_save('mt', KINDS['mt'], mt['id'], False)['ok'] and not a.bindings_off_save('mt', KINDS['mt'], 9, True)['ok']
     assert not a.bindings_off_remove(pair['id'], False)['ok']; ok(a.bindings_off_remove(pair['id'], True)); assert [r['kind'] for r in managed(a)['off']] == ['mt'] and not wrote(dev, n)
@@ -231,7 +233,7 @@ def test_files_of_profiles(rig):
     def broken(change):
         bad = copy.deepcopy(doc); bad['name'] = 'Bad'; change(bad); return not a.import_profile(json.dumps(bad))['ok']
     assert broken(lambda b: b.pop('pc')) and broken(lambda b: b['pc'].pop('off')) and broken(lambda b: b['pc']['points']['values'].pop()) and broken(lambda b: b['pc']['points']['values'].__setitem__(0, 99))
-    assert broken(lambda b: b['pc']['points']['usual'].append(77)) and broken(lambda b: b['pc']['macros'][0].update(sign=65)) and broken(lambda b: b['pc']['off'][0].update(target=F13)) and broken(lambda b: b.update(schema=3)) and broken(lambda b: b['pc'].update(light=[]))
+    assert broken(lambda b: b['pc']['points']['usual'].append(77)) and broken(lambda b: b['pc']['macros'][0].update(sign=65)) and broken(lambda b: b['pc']['off'][0].update(target=FN)) and broken(lambda b: b.update(schema=3)) and broken(lambda b: b['pc'].update(light=[]))
     # An effect this version does not know, or a value it does not allow, must not hide the rest.
     doc['name'] = 'Later'; doc['pc']['light'].update(level=7777, scenes=['nothing like this'], novelty=1); ok(a.import_profile(json.dumps(doc))); switch(a, 'First'); switch(a, 'Later')
     assert a._light.prefs.data['level'] in L.LEVELS and a._light.prefs.data['scene'] in L.SCENES

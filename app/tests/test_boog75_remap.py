@@ -34,7 +34,8 @@ def test_names_and_groups():
 
 def test_advanced_keys_send_all_that_remap_offers_but_the_mouse():
     mouse = {1, 2, 4, 5, 6, 7, 0x0A, 0x0B, 0x0C}
-    assert set(OUTPUTS) == T.TARGETS - mouse - {0} == T.ADVANCED and len(OUTPUTS) == 133 and 59 not in TARGETS and 0 not in ELIGIBLE and len(TARGETS) == 58
+    assert set(OUTPUTS) == T.TARGETS - mouse - {0} == T.ADVANCED and len(OUTPUTS) == 133
+    assert set(TARGETS) == set(ELIGIBLE) == set(range(81)) - {T.FN}
     # What 2.6.0 and older offered is still there, so their assignments stay.
     assert set(OUTPUTS) >= {*range(0x30, 0x3A), *range(0x41, 0x5B), *range(0xBA, 0xC1), *range(0xDB, 0xDF), 8, 9, 13, 32, 37, 38, 39, 40, 160, 161, 162, 163}
     assert [o['code'] for o in T.options(T.ADVANCED)] == [o['code'] for o in T.options() if o['group'] not in ('mouse', 'off')]

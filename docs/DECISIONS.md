@@ -6,6 +6,7 @@ All rows are active. Evidence names refer to offline suites in [testing](TESTING
 
 | Problem | Decision and reason | Risk if removed | Evidence |
 | --- | --- | --- | --- |
+| Advanced Keys targets | Use the factory map excluding Fn for all five modes. The old capture remapped F13 and backslash. | Overwriting remaps or blocking valid keys | advanced_targets |
 | Loader contention | Updates asks Windows PnP first because even filtered HID enumeration can open unrelated devices. | Background access during update | update |
 | Concurrent RGB and settings | Take API gate before driver transaction. Skip late frames. Release lighting before settings, require confirmation before writing. | Deadlock or interleaved replies | light |
 | Fn changes during streaming | is_notice recognises only the exact 04 94–97 shape without the usual checksum. Back off on refusal. Never replay a lost frame blindly. | Flicker or accepting corrupt data | light |

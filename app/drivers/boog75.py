@@ -611,11 +611,6 @@ def edit_rgb(raw,changes):
         out[5:]=bytes.fromhex(''.join(c[1:] for c in colors))
     return validate_rgb(out)
 
-# Ordinary letters, digits, F1–F12 and punctuation, and the keys that are left out: what DKS, Mod Tap, Toggle Key and
-# pairs may use. Assignments themselves have been free since 2.1.0: KEY_CODES on every key but Fn, see can_remap.
-REMAP_CODES=frozenset([*range(0x30,0x3a),*range(0x41,0x5b),*range(0x70,0x7c),0xba,0xbb,0xbc,0xbd,0xbe,0xbf,0xc0,0xdb,0xdc,0xdd,0xde])
-PROTECTED_INDICES=frozenset([0,13,14,28,29,30,43,44,45,57,58,59,70,71,72,73,74,75,76,77,78,79,80])
-
 def can_remap(index, before, after):
     """Two entries (code, parameter) of a map: is this an ordinary change of an ordinary key?"""
     return index!=FN and not before[1] and not after[1] and before[0] in KEY_CODES and after[0] in KEY_CODES

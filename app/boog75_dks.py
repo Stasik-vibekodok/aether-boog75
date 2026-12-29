@@ -5,10 +5,10 @@ import json
 import time
 from boog75_codes import ADVANCED
 from boog75_socd import SocdController, ELIGIBLE
-from drivers.boog75 import PROTECTED_INDICES, validate_keymap
+from drivers.boog75 import validate_keymap
 
 DEVICE='36B5:2F8F V30/V11/V18'
-TARGETS=tuple(i for i in ELIGIBLE if i not in PROTECTED_INDICES)
+TARGETS=tuple(ELIGIBLE)
 OUTPUTS=tuple(sorted(ADVANCED))      # since 2.7.0 all that Remap offers, without the mouse
 MASKS=((1,3,31,255),(8,24,248),(64,192),(512,))
 
