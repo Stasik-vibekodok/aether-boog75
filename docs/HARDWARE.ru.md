@@ -1,6 +1,8 @@
 [English](HARDWARE.md)
 
-# BOOG75 HE · R139
+# BOOG75 HE · R139 / R140
+
+> R140 ускоряет опрос датчиков и сборку подсветки, сохраняет ответ 139 и добавляет 2 мкс после выбора MCU2. На плате измерена D22. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.ru.md)
 
 [Безопасность](SAFETY.ru.md) · [Проверки](TESTING.ru.md) · [Архитектура](ARCHITECTURE.ru.md)
 

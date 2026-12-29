@@ -2,6 +2,10 @@
 
 # Evidence and regression checks
 
+> The low-latency branch adds an R140 file test. Compare the local output digest with the safety table. A second build must refuse to overwrite the file. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
+
+**low-latency · 1140 passed, 0 skipped** on Windows. Both builders reproduced the reference outputs from stock V30, rejected modified input and refused to overwrite an existing file.
+
 ## Automated · no device
 
 Use [step 3](../DEVELOPMENT.md). `app/tools/run_boog75_offline_tests.py` redirects home and app folders to a temporary location, disables pytest plugin autoload, clears BOOG75_ENABLE_WRITE and replaces HID enumeration and device constructors with failing stubs. It discovers `app/tests/test_boog75*.py`. Keep new tests under this pattern and use synthetic inputs. The runner cannot protect against arbitrary native code or subprocesses. Review those first.
@@ -12,7 +16,7 @@ The `test_boog75_ui_build.py` test copies the UI sources and layout to a tempora
 
 ### File recognition without firmware images
 
-In `app/tests/test_boog75_update.py`, `test_a_chosen_file` covers R139, R138, R137, R136, DW01 and all five prohibited versions R124, R127, R130, R131 and R132. It first checks fixed public SHA-256 digests, names, verdicts and stop decisions against the application catalogue. A separate test compares the entire catalogue with the [safety table](SAFETY.md#sha-256).
+In `app/tests/test_boog75_update.py`, `test_a_chosen_file` covers R140, R139, R138, R137, R136, DW01 and all five prohibited versions R124, R127, R130, R131 and R132. It first checks fixed public SHA-256 digests, names, verdicts and stop decisions against the application catalogue. A separate test compares the entire catalogue with the [safety table](SAFETY.md#sha-256).
 
 The test then passes inert Base64-encoded text through `update_file`. A temporary copy of the catalogue associates the text digest with the verified entry. The application decodes the input, computes SHA-256 and makes the decision. Assertions cover the basename, size, version selection, stop flag and absence of device writes. Renaming does not change identification. Changing one byte yields unknown. Outside the temporary mapping the original text is also unrecognised.
 

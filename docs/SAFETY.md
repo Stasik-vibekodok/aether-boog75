@@ -19,6 +19,7 @@ The shared [SHA-256 table](SAFETY.md#sha-256) must match `app/boog75_firmware.py
 
 | File / Файл | SHA-256 |
 |---|---|
+| `R140.hex`  | a04883e3c2c4bf8a7ce3dfd9d2b81f65e7a5ab109892efbfad893a39a267e463 |
 | `R139.hex`  | 0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b |
 | `R138.hex`  | 5e851e3073d02daa4baf21d1f8b74d5862efddc6ac4f5ea8b05d516612293c27 |
 | `R137.hex`  | 1c12a58e9473cfc20c7df79f0515dff69d6306450aef807d0de695c4d40489df |

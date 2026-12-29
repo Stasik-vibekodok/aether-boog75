@@ -2,6 +2,8 @@
 
 # От окна до клавиши
 
+> Сборщик R140 [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.ru.md)
+
 [Разработка](../DEVELOPMENT.ru.md) · [Плата](HARDWARE.ru.md) · [Карта изменений](CHANGES.ru.md)
 
 ```text
@@ -21,7 +23,7 @@
 │  ├─ tools/ + tests/fixtures/      utilities / test data
 │  └─ BUILD-*.bat + *.iss           PyInstaller / Inno Setup
 ├─ docs/                            EN + RU
-└─ firmware/                        R139 patch builder
+└─ firmware/                        R139 and R140 patch builders
 ```
 
 ## Запуск и время жизни

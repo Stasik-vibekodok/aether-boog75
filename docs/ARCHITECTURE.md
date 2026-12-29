@@ -2,6 +2,8 @@
 
 # From the window to a key
 
+> R140 builder [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
+
 [Development](../DEVELOPMENT.md) · [Hardware](HARDWARE.md) · [Change map](CHANGES.md)
 
 ```text
@@ -21,7 +23,7 @@
 │  ├─ tools/ + tests/fixtures/      utilities / test data
 │  └─ BUILD-*.bat + *.iss           PyInstaller / Inno Setup
 ├─ docs/                            EN + RU
-└─ firmware/                        R139 patch builder
+└─ firmware/                        R139 and R140 patch builders
 ```
 
 ## Startup and lifetime

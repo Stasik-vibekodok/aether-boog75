@@ -2,6 +2,8 @@
 
 # Decisions still in force · 2.18.2
 
+> Keep reply 139 for CAL1. Identify the R140 file by SHA-256 because the device response is ambiguous. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
+
 All rows are active. Evidence names refer to offline suites in [testing](TESTING.md). They establish software behaviour within their fixtures. Revisit a row when its underlying assumption changes and record the replacement evidence.
 
 | Problem | Decision and reason | Risk if removed | Evidence |

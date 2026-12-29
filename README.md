@@ -1,6 +1,6 @@
-# Aether HE for BOOG75 HE · 2.18.2 · stable release
+# Aether HE for BOOG75 HE · R140 · low-latency
 
-[Download 2.18.2 for Windows](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.18.2)
+[Download source and R140 builder](https://github.com/Stasik-vibekodok/aether-boog75/archive/refs/heads/low-latency.zip)
 
 [Русский](README.ru.md) · Unofficial Windows fork of [Aether HE by MrWhosNexus and contributors](https://github.com/MrWhosNexus/Aether-HE). Independent of Meletrix, Wuque Studio and the upstream project.
 
@@ -34,44 +34,44 @@ Select a screenshot to view it at full size.
 ## Compatibility
 
 - BOOG75 HE, 81 keys. Tested PCB revision **KG767U-GR_V10_2023.11.01** (V1.0).
-- Original configuration **MCU1 V30, protocol V11, MCU2 V18**. The main firmware for this project, **R139**, changes only MCU1.
+- Original configuration **MCU1 V30, protocol V11, MCU2 V18**. This branch’s firmware, **R140**, changes only MCU1.
 - Normal USB ID `36B5:2F8F`, bootloader ID `1A81:2070`. A USB ID alone cannot confirm the PCB revision.
 
-## Install
+## Prepare Aether
 
-Use 64-bit Windows with Microsoft Edge WebView2 Runtime. Close other keyboard configurators. The binaries are unsigned. Verify the release and its checksums before running anything.
+**Use the application built from this branch.** The main 2.18.2 installer lacks the R140 file digest. Extract the branch archive and [build Aether for Windows x64](DEVELOPMENT.md). Stop if the application does not identify the file as R140.
 
-1. Run [Setup](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2-Setup-RU-EN.exe), then select a language and destination folder. For portable use, extract the [application ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2.zip) in full. Keep the EXE and _internal together.
-2. Open AetherHE-BOOG75.exe and check that BOOG75 HE shows **Linked**. Use **Connect / Read** to reconnect.
-3. Review **Quick settings** before writing. Use **Settings → Interface → Language** for Russian. The close button sends Aether to the tray. Choose **Exit** there to stop it.
+R140 retains all 81 sensor readings, Rapid Trigger, spacebar rebound protection and CAL1. It speeds up MCU2 transfers, depth conversion and B398 lighting preparation. It adds 2 µs to chip select setup for sensor reads. D22 measurement counters are removed. The device still reports 139 for calibration compatibility. This response cannot distinguish R139 from R140.
+
+Prepare a verified [R139 build from main](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) in advance. Returning to it depends on working USB and access to the updater.
 
 ## Firmware risk
 
 **A failed flash may leave the keyboard unusable.** Independent recovery has not been verified. Stop if you cannot confirm the original V30/V11/V18 combination. Flashing may reset assignments, layers and press/release thresholds. Back up important settings and have a spare keyboard ready.
 
-### Build R139 locally
+### Build R140 locally
 
-1. On [Meletrix](https://meletrix.com/pages/firmwares), find **BOOG75/ZOOM75 HE** and select [Keyboard Firmware](https://cdn.shopify.com/s/files/1/0607/2474/0287/files/BOOG75_MCU1_V0030_0fb8a342-6ddd-4bf8-8ac2-ecdbb0a09c6b.7z?v=1753340607) (MCU1 V0030, 7z). The shared listing does not establish R139 compatibility with ZOOM75 HE. Extract the archive outside the project. Use only `BOOG75_MCU1_V0030/BOOG75_MCU1_V0030.hex`. No updater is needed to build R139.
+1. On [Meletrix](https://meletrix.com/pages/firmwares), find **BOOG75/ZOOM75 HE** and select [Keyboard Firmware](https://cdn.shopify.com/s/files/1/0607/2474/0287/files/BOOG75_MCU1_V0030_0fb8a342-6ddd-4bf8-8ac2-ecdbb0a09c6b.7z?v=1753340607) (MCU1 V0030, 7z). The shared listing does not establish R140 compatibility with ZOOM75 HE. Extract the archive outside the project. Use only `BOOG75_MCU1_V0030/BOOG75_MCU1_V0030.hex`. No updater is needed to build R140.
 
    Archive SHA-256 is `4cfbf21e1d165e9530772bc6ebf607de0447974b852eb1dc9ea7671a0f24113d`.
 
-2. [Download the R139 builder](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/BOOG75-R139-Builder.zip) and extract the entire ZIP. The builder needs the original V30 file on your PC. You do not need to flash V30 first.
+2. Open `firmware` in the extracted `low-latency` branch. The builder only needs the original V30 file. You do not need to flash V30 first.
 
-3. With Python 3.9+ and the Windows Python launcher installed, double-click [Build-R139.bat](firmware/Build-R139.bat) and paste the path to the extracted HEX data. From the extracted folder run `python build139.py "path-to-original"`. The input SHA-256 must be `608035a72d096a8d2b9d2695280ad1aa81b37748427fa3952571772b510c8c18`.
-4. The builder applies 5,301 changed bytes in 187 ranges and writes BOOG75-MCU1-R139.hex beside the input only after verifying SHA-256 `0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b`. Existing files are preserved. Building never connects to USB or flashes a keyboard.
+3. With Python 3.9+ and the Windows Python launcher installed, double-click [Build-R140.bat](firmware/Build-R140.bat) and paste the path to the extracted HEX data. From the extracted folder run `python build140.py "path-to-original"`. The input SHA-256 must be `608035a72d096a8d2b9d2695280ad1aa81b37748427fa3952571772b510c8c18`.
+4. The builder applies 6,447 changed bytes in 279 ranges and writes BOOG75-MCU1-R140.hex beside the input only after verifying SHA-256 `a04883e3c2c4bf8a7ce3dfd9d2b81f65e7a5ab109892efbfad893a39a267e463`. Existing files are preserved. Building never connects to USB or flashes a keyboard.
 
-### Installing R139
+### Installing R140
 
 1. If you customized stock V30, save your settings in the manufacturer’s configurator before closing it. Close other configurators, connect the keyboard and open **Checks → Firmware update** in Aether.
-2. Choose the generated `BOOG75-MCU1-R139.hex` in the file section. Stop if Aether does not recognize R139 or the SHA-256 differs from the value above.
+2. Choose the generated `BOOG75-MCU1-R140.hex` in the file section. Stop if Aether does not recognize R140 or the SHA-256 differs from the value above.
 3. Click **Prepare for the update**. Aether automatically saves a snapshot of readable settings and releases USB. This also applies to stock V30. No separate snapshot is needed. The snapshot does not contain the firmware. Stop if preparation fails.
-4. Open `FwUpdate.exe`. Confirm **Device → BOOG75** and select your built R139 in **File**. Check the filename again. The tool may preselect stock V0030.
+4. Open `FwUpdate.exe`. Confirm **Device → BOOG75** and select your built R140 in **File**. Check the filename again. The tool may preselect stock V0030.
 5. Click **Update** once. Keep power and USB connected throughout the write. On error, save the message and avoid blind retries. Close the updater after it reports success.
 6. Wait for the keyboard to reconnect in normal mode. Compare settings with your snapshot, selectively restore them and test typing. Do not start calibration while the bootloader is active.
 
-## Travel calibration · R139
+## Travel calibration · R140
 
-**We recommend calibrating the keys after installing R139**, especially after replacing switches. Travel varies even between boards of the same revision. Start with frequently used keys.
+**We recommend calibrating the keys after installing R140**, especially after replacing switches. Travel varies even between boards of the same revision. Start with frequently used keys.
 
 1. Open **Settings → Calibration**. Selecting a firmware name does not install it. The wizard requires an R139 response from the keyboard.
 2. Close other apps and disable macros. Windows still receives key presses. Select a key with the mouse, release all keys and press fully twice, holding until prompted each time. Retry if the measurements disagree. F11, Print, Win, both Alt keys and Fn are skipped.
@@ -82,7 +82,7 @@ The wizard estimates travel and keeps the common sensor curve. False activations
 
 ## How it works and its limits
 
-**PC lighting effects require R139 and Aether running.** You can minimize the window to the tray. Exiting Aether leaves steady white lighting.
+**PC lighting effects require R139 or R140 and Aether running.** You can minimize the window to the tray. Exiting Aether leaves steady white lighting.
 
 - In **Lighting → Keyboard memory**, select **Left-right wave** and apply. If Fn changes this mode, select it again. Fn + ↑/↓ controls hardware brightness down to zero. Windows cannot see Fn alone, so it triggers no press effect.
 - Press, Release, Remap, Fn layers, DKS, Mod Tap and SOCD run on the keyboard. Custom first press points (80 keys, excluding Fn), Fine tuning and disabled Continuous RT survive until power loss. After reconnect, first press follows Press and Continuous RT is on until Aether reapplies your settings. Full profiles and disabled Advanced Keys assignments live on the PC.

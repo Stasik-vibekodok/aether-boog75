@@ -9,7 +9,7 @@ Read [safety](docs/SAFETY.md) before running anything. The following PowerShell 
 Use Windows x64. Install Git for Windows, 64-bit Python 3.12 with the py launcher and Node.js 20 on PATH. Reopen PowerShell. For the installed UI ensure Edge WebView2 Runtime is present. Install Inno Setup 7 in a standard location for Setup. Downloading the GitHub source ZIP and extracting it also works for building. In that case open PowerShell in the folder containing app and skip the first two lines.
 
 ```powershell
-git clone https://github.com/Stasik-vibekodok/aether-boog75.git public-docs
+git clone --branch low-latency https://github.com/Stasik-vibekodok/aether-boog75.git public-docs
 Set-Location public-docs
 py -3.12 --version
 node --version

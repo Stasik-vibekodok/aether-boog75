@@ -1,7 +1,7 @@
 [Русский](AGENTS.ru.md)
 
-# Aether HE BOOG75 · 2.18.2 · R139
-Windows x64 configurator for the 81-key BOOG75 HE. Stable release. Work offline by default.
+# Aether HE BOOG75 · 2.18.2 · R140
+Windows x64 configurator for the 81-key BOOG75 HE. Experimental low-latency branch. Work offline by default.
 
 1. Read [safety](docs/SAFETY.md) first. Then find your row in [the change map](docs/CHANGES.md), follow [the architecture](docs/ARCHITECTURE.md) and check [decisions](docs/DECISIONS.md) before simplifying code.
 2. Trace one feature from React `Boog75Preview` in `app/ui/runtime_src/src/app.jsx` through WebView2/pywebview to Python `Boog75Api` in `app/boog75_web.py`. Only the restricted `app/drivers/boog75.py` path should reach HID. Upstream Aula screens and version metadata can mislead.

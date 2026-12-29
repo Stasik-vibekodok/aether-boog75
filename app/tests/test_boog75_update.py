@@ -332,6 +332,8 @@ def test_the_known_files_are_those_of_the_safety_document():
 
 # Pin the public reference digests independently of the runtime catalogue.
 @pytest.mark.parametrize('name,verdict,stop,folder,reference', [
+    ('R140', 'new', False, None,
+     'a04883e3c2c4bf8a7ce3dfd9d2b81f65e7a5ab109892efbfad893a39a267e463'),
     ('R139', 'new', False, '21-MCU1-R139',
      '0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b'),
     ('R138', 'good', False, '20-MCU1-R138',

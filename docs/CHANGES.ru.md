@@ -2,6 +2,8 @@
 
 # Что и где менять
 
+> Сборщик R140 и проверка файла [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.ru.md)
+
 Пути от `app/`. Для UI начало пути `ui/runtime_src/`, компонент означает `src/components/boog75-ИМЯ.jsx`. Сокращения Python и тестов означают `boog75_ИМЯ.py` и `tests/test_boog75_ИМЯ.py`. См. [сборку](../DEVELOPMENT.ru.md) и [уровни проверки](TESTING.ru.md).
 
 | Задача | Начало | Зависимости | Тесты и риск |

@@ -9,7 +9,7 @@
 Нужна Windows x64. Установите Git for Windows, 64-разрядный Python 3.12 с загрузчиком py и Node.js 20 в PATH. Откройте PowerShell заново. Для окна программы нужен Edge WebView2 Runtime. Для Setup установите Inno Setup 7 в стандартную папку. Можно распаковать ZIP исходников с GitHub. Тогда откройте PowerShell в папке с app и пропустите первые две строки.
 
 ```powershell
-git clone https://github.com/Stasik-vibekodok/aether-boog75.git public-docs
+git clone --branch low-latency https://github.com/Stasik-vibekodok/aether-boog75.git public-docs
 Set-Location public-docs
 py -3.12 --version
 node --version

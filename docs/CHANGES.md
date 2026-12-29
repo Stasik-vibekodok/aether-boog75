@@ -2,6 +2,8 @@
 
 # What to change where
 
+> R140 builder and file recognition [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
+
 Paths start in `app/`. UI paths start in `ui/runtime_src/`, component names expand to `src/components/boog75-NAME.jsx`. Python and test stems expand to `boog75_NAME.py` and `tests/test_boog75_NAME.py`. Follow [build steps](../DEVELOPMENT.md) and [test levels](TESTING.md).
 
 | Task | Start | Dependencies | Tests and risk |

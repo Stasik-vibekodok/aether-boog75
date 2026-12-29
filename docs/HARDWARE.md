@@ -1,6 +1,8 @@
 [Русский](HARDWARE.ru.md)
 
-# BOOG75 HE · R139
+# BOOG75 HE · R139 / R140
+
+> R140 speeds up scanning and lighting preparation, keeps reply 139 and adds 2 µs to MCU2 sensor setup. Hardware data covers D22. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
 
 [Safety](SAFETY.md) · [Evidence](TESTING.md) · [Architecture](ARCHITECTURE.md)
 
