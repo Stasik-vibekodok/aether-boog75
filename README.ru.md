@@ -1,23 +1,34 @@
-# Aether HE для BOOG75 HE · 2.18.2 · стабильный релиз
+# Aether HE для BOOG75 HE · 2.19.0 · R139 · стабильный релиз
 
-[Скачать 2.18.2 для Windows](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.18.2)
+[Скачать 2.19.0 для Windows](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0)
 
 [English](README.md) · Неофициальная версия [Aether HE от MrWhosNexus и участников проекта](https://github.com/MrWhosNexus/Aether-HE). Разработана независимо от Meletrix, Wuque Studio и команды исходного проекта.
 
 Настройка глубины срабатывания, Rapid Trigger, назначений и подсветки **BOOG75 HE**. На снимках показана имитация клавиатуры.
 
+| Windows x64 | Установщик | Portable ZIP | Сборщик прошивки |
+|---|---|---|---|
+| [**R139** · стабильная](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0) | [Setup EXE](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Setup-RU-EN.exe) | [ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Portable.zip) | [Builder R139](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/BOOG75-R139-Builder.zip) |
+| [**R140** · экспериментальная](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0-r140.1) | [Setup EXE](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Setup-RU-EN.exe) | [ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Portable.zip) | [Builder R140](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/BOOG75-R140-Builder.zip) |
+
+Установщик и переносная версия содержат только программу. Для сборки прошивки нужен исходный файл V30.
+
 ## Выбор прошивки
 
-- [**main · R139**](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) — основная ветка для Aether 2.18.2.
+- [**main · R139**](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) — основная ветка для Aether 2.19.0.
 - [**low-latency · R140**](https://github.com/Stasik-vibekodok/aether-boog75/blob/low-latency/README.ru.md) — экспериментальная ветка для более частого опроса датчиков. Финальная R140 проверена на модели. На плате измерена её диагностическая версия D22.
 
-| Версия | Условия | Частота MCU1 | Средний цикл |
-|---|---|---:|---:|
-| [Meletrix V0030](https://meletrix.com/pages/firmwares) · стенд V30-D1 | Покой, 90 с | 727,02 Гц | 1,375 мс |
-| R139 | Aether закрыт, 60 с | 502,75 Гц | 1,989 мс |
-| R140-D22 | Игра, 90 с | 855,10 Гц | 1,169 мс |
+### Сравнение задержки опроса
 
-В этом сравнении цикл D22 короче на **0,206 мс** относительно V30-D1 и на **0,820 мс** относительно R139. V30-D1 сохраняет заводской код сканирования и добавляет счётчики и служебный код. Условия различаются. Период равен 1000 / частота в Гц. Для измерения задержки от движения клавиши до игры нужен отдельный тест.
+| Версия | Условия | Частота MCU1 | Средний цикл | Ожидание опроса, оценка |
+|---|---|---:|---:| ---: |
+| [Meletrix V0030](https://meletrix.com/pages/firmwares) · стенд V30-D1 | Покой, 90 с | 727,02 Гц | 1,375 мс | 0,688 мс |
+| R139 | Aether закрыт, 60 с | 502,75 Гц | 1,989 мс | 0,995 мс |
+| R140-D22 | Игра, 90 с | 855,10 Гц | 1,169 мс | 0,585 мс |
+
+При равномерном сканировании и случайном моменте нажатия ожидание следующего опроса в среднем равно половине цикла. По этой оценке R140-D22 выигрывает около **0,103 мс у V30-D1** и **0,410 мс у R139**. R139 уступает V30-D1 примерно 0,307 мс. Условия тестов различались. Полная задержка от движения клавиши до реакции игры не измерялась.
+
+В этом сравнении цикл D22 короче на **0,206 мс** относительно V30-D1 и на **0,820 мс** относительно R139. V30-D1 сохраняет заводской код сканирования и добавляет счётчики и служебный код.
 
 ### Чем R140 отличается от R139
 
@@ -49,7 +60,7 @@ R140 чаще проверяет положение клавиш. В приве�
 
 Нужны 64-разрядная Windows и Microsoft Edge WebView2 Runtime. Закройте другие конфигураторы клавиатуры. У программы нет цифровой подписи. Перед запуском проверьте источник и контрольные суммы.
 
-1. Запустите [установщик](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2-Setup-RU-EN.exe), выберите язык и папку. Для переносной версии распакуйте [ZIP программы](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2.zip) целиком. Оставьте EXE и _internal вместе.
+1. Запустите [установщик](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Setup-RU-EN.exe), выберите язык и папку. Для переносной версии распакуйте [ZIP программы](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Portable.zip) целиком. Оставьте EXE и _internal вместе.
 2. Откройте AetherHE-BOOG75.exe. У BOOG75 HE должна появиться надпись **Linked**. Для повторного подключения нажмите **Connect / Read**.
 3. Перед записью проверьте **Quick settings**. Русский включается через **Settings → Interface → Language**. Крестик сворачивает программу в трей. Для полного выхода выберите **Exit** в меню значка.
 
@@ -63,7 +74,7 @@ R140 чаще проверяет положение клавиш. В приве�
 
    SHA-256 архива равен `4cfbf21e1d165e9530772bc6ebf607de0447974b852eb1dc9ea7671a0f24113d`.
 
-2. [Скачайте сборщик R139](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/BOOG75-R139-Builder.zip) и распакуйте его целиком. Сборщику нужен оригинальный файл V30 на компьютере. Предварительно записывать V30 на клавиатуру не требуется.
+2. [Скачайте сборщик R139](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/BOOG75-R139-Builder.zip) и распакуйте его целиком. Сборщику нужен оригинальный файл V30 на компьютере. Предварительно записывать V30 на клавиатуру не требуется.
 
 3. Установите Python 3.9 или новее с Windows Python Launcher. Дважды щёлкните [Build-R139.bat](firmware/Build-R139.bat) и вставьте путь к извлечённому файлу HEX. В папке сборщика можно выполнить `python build139.py "путь к файлу"`. Ожидаемый SHA-256 исходника равен `608035a72d096a8d2b9d2695280ad1aa81b37748427fa3952571772b510c8c18`.
 4. Сборщик меняет 5301 байт в 187 участках и проверяет SHA-256 результата `0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b`. Если обе проверки прошли, рядом с исходником появится BOOG75-MCU1-R139.hex. Существующий файл сохранится. Сборщик не обращается к USB и не прошивает клавиатуру.

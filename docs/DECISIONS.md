@@ -1,6 +1,6 @@
 [Русский](DECISIONS.ru.md)
 
-# Decisions still in force · 2.18.2
+# Decisions still in force · 2.19.0
 
 All rows are active. Evidence names refer to offline suites in [testing](TESTING.md). They establish software behaviour within their fixtures. Revisit a row when its underlying assumption changes and record the replacement evidence.
 

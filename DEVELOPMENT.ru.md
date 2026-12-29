@@ -1,6 +1,6 @@
 [English](DEVELOPMENT.md)
 
-# Разработка на Windows · 2.18.2
+# Разработка на Windows · 2.19.0
 
 Перед запуском прочитайте [правила безопасности](docs/SAFETY.ru.md). Блоки PowerShell ниже собирают файлы и проверяют их автономно. При любой ошибке остановитесь. Используйте новую папку, поскольку PyInstaller заменяет результат.
 
@@ -51,11 +51,11 @@ $env:PYTHONUTF8 = '1'
 cmd /c ".\app\BUILD-BOOG75-INSTALLER.bat <nul"
 ```
 
-Команда повторяет полную сборку и компилирует `app/BOOG75-INSTALLER.iss`. Перенаправление ввода пропускает финальную паузу. Проверьте наличие `release/AetherHE-BOOG75-2.18.2-Setup-RU-EN.exe`. Только для переносимой версии достаточно шага 3. Архивируйте всю папку вместе с _internal и уведомлениями. Выберите свободное имя ZIP.
+Команда повторяет полную сборку и компилирует `app/BOOG75-INSTALLER.iss`. Перенаправление ввода пропускает финальную паузу. Проверьте наличие `release/AetherHE-BOOG75-2.19.0-R139-Stable-Setup-RU-EN.exe`. Только для переносимой версии достаточно шага 3. Архивируйте всю папку вместе с _internal и уведомлениями. Выберите свободное имя ZIP.
 
 ```powershell
-Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.18.2.zip
-Get-FileHash .\release\AetherHE-BOOG75-2.18.2* -Algorithm SHA256
+Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.0-R139-Stable-Portable.zip
+Get-FileHash .\release\AetherHE-BOOG75-2.19.0-R139-Stable* -Algorithm SHA256
 ```
 
 ## 5. Следующий релиз

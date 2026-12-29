@@ -1,6 +1,6 @@
 [Русский](DEVELOPMENT.ru.md)
 
-# Windows development · 2.18.2
+# Windows development · 2.19.0
 
 Read [safety](docs/SAFETY.md) before running anything. The following PowerShell blocks build files and test offline. Stop on any failure. Use a fresh directory because PyInstaller replaces its output.
 
@@ -51,11 +51,11 @@ The full Windows run uses Node.js 20 and Python 3.12. No firmware images are req
 cmd /c ".\app\BUILD-BOOG75-INSTALLER.bat <nul"
 ```
 
-This repeats the full build and compiles `app/BOOG75-INSTALLER.iss`. Redirecting input skips the final pause. Check for `release/AetherHE-BOOG75-2.18.2-Setup-RU-EN.exe`. For portable only, step 3 suffices. Archive the entire folder including _internal and notices. Use a fresh ZIP destination.
+This repeats the full build and compiles `app/BOOG75-INSTALLER.iss`. Redirecting input skips the final pause. Check for `release/AetherHE-BOOG75-2.19.0-R139-Stable-Setup-RU-EN.exe`. For portable only, step 3 suffices. Archive the entire folder including _internal and notices. Use a fresh ZIP destination.
 
 ```powershell
-Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.18.2.zip
-Get-FileHash .\release\AetherHE-BOOG75-2.18.2* -Algorithm SHA256
+Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.0-R139-Stable-Portable.zip
+Get-FileHash .\release\AetherHE-BOOG75-2.19.0-R139-Stable* -Algorithm SHA256
 ```
 
 ## 5. Future release checklist

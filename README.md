@@ -1,23 +1,34 @@
-# Aether HE for BOOG75 HE · 2.18.2 · stable release
+# Aether HE for BOOG75 HE · 2.19.0 · R139 · stable release
 
-[Download 2.18.2 for Windows](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.18.2)
+[Download 2.19.0 for Windows](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0)
 
 [Русский](README.ru.md) · Unofficial Windows fork of [Aether HE by MrWhosNexus and contributors](https://github.com/MrWhosNexus/Aether-HE). Independent of Meletrix, Wuque Studio and the upstream project.
 
 Configure actuation depth, Rapid Trigger, remaps and lighting for **BOOG75 HE**. The screenshots use a simulated keyboard.
 
+| Windows x64 | Installer | Portable ZIP | Firmware builder |
+|---|---|---|---|
+| [**R139** · stable](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0) | [Setup EXE](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Setup-RU-EN.exe) | [ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Portable.zip) | [Builder R139](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/BOOG75-R139-Builder.zip) |
+| [**R140** · experimental](https://github.com/Stasik-vibekodok/aether-boog75/releases/tag/v2.19.0-r140.1) | [Setup EXE](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Setup-RU-EN.exe) | [ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/AetherHE-BOOG75-2.19.0-R140-Experimental-Portable.zip) | [Builder R140](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0-r140.1/BOOG75-R140-Builder.zip) |
+
+Setup and Portable ZIP contain the app only. The firmware builder requires the original V30 file.
+
 ## Choose a firmware branch
 
-- [**main · R139**](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) is the default branch for Aether 2.18.2.
+- [**main · R139**](https://github.com/Stasik-vibekodok/aether-boog75/tree/main) is the default branch for Aether 2.19.0.
 - [**low-latency · R140**](https://github.com/Stasik-vibekodok/aether-boog75/tree/low-latency) targets faster sensor scans. The final R140 build has passed model tests. Hardware measurements use its instrumented D22 predecessor.
 
-| Version | Conditions | MCU1 scan rate | Mean scan period |
-|---|---|---:|---:|
-| [Meletrix V0030](https://meletrix.com/pages/firmwares) · V30-D1 test build | Idle, 90 s | 727.02 Hz | 1.375 ms |
-| R139 | Aether closed, 60 s | 502.75 Hz | 1.989 ms |
-| R140-D22 | In game, 90 s | 855.10 Hz | 1.169 ms |
+### Scan latency comparison
 
-D22's mean scan period was **0.206 ms shorter** than V30-D1 and **0.820 ms shorter** than R139 in these runs. V30-D1 retains the stock scan routines and adds counters and supporting code. Conditions differed. The period is 1000 / rate in Hz. Measuring key motion to game response requires a separate test.
+| Version | Conditions | MCU1 scan rate | Mean scan period | Estimated wait for scan |
+|---|---|---:|---:| ---: |
+| [Meletrix V0030](https://meletrix.com/pages/firmwares) · V30-D1 test build | Idle, 90 s | 727.02 Hz | 1.375 ms | 0.688 ms |
+| R139 | Aether closed, 60 s | 502.75 Hz | 1.989 ms | 0.995 ms |
+| R140-D22 | In game, 90 s | 855.10 Hz | 1.169 ms | 0.585 ms |
+
+With regular scans and random press timing, the average wait is half a scan. On that estimate R140-D22 saves **0.103 ms vs V30-D1** and **0.410 ms vs R139**. R139 takes about 0.307 ms longer than V30-D1. Test conditions differed. End-to-end input latency was not measured.
+
+D22's mean scan period was **0.206 ms shorter** than V30-D1 and **0.820 ms shorter** than R139 in these runs. V30-D1 retains the stock scan routines and adds counters and supporting code.
 
 ### How R140 differs from R139
 
@@ -49,7 +60,7 @@ Select a screenshot to view it at full size.
 
 Use 64-bit Windows with Microsoft Edge WebView2 Runtime. Close other keyboard configurators. The binaries are unsigned. Verify the release and its checksums before running anything.
 
-1. Run [Setup](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2-Setup-RU-EN.exe), then select a language and destination folder. For portable use, extract the [application ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/AetherHE-BOOG75-2.18.2.zip) in full. Keep the EXE and _internal together.
+1. Run [Setup](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Setup-RU-EN.exe), then select a language and destination folder. For portable use, extract the [application ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/AetherHE-BOOG75-2.19.0-R139-Stable-Portable.zip) in full. Keep the EXE and _internal together.
 2. Open AetherHE-BOOG75.exe and check that BOOG75 HE shows **Linked**. Use **Connect / Read** to reconnect.
 3. Review **Quick settings** before writing. Use **Settings → Interface → Language** for Russian. The close button sends Aether to the tray. Choose **Exit** there to stop it.
 
@@ -63,7 +74,7 @@ Use 64-bit Windows with Microsoft Edge WebView2 Runtime. Close other keyboard co
 
    Archive SHA-256 is `4cfbf21e1d165e9530772bc6ebf607de0447974b852eb1dc9ea7671a0f24113d`.
 
-2. [Download the R139 builder](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.18.2/BOOG75-R139-Builder.zip) and extract the entire ZIP. The builder needs the original V30 file on your PC. You do not need to flash V30 first.
+2. [Download the R139 builder](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.0/BOOG75-R139-Builder.zip) and extract the entire ZIP. The builder needs the original V30 file on your PC. You do not need to flash V30 first.
 
 3. With Python 3.9+ and the Windows Python launcher installed, double-click [Build-R139.bat](firmware/Build-R139.bat) and paste the path to the extracted HEX data. From the extracted folder run `python build139.py "path-to-original"`. The input SHA-256 must be `608035a72d096a8d2b9d2695280ad1aa81b37748427fa3952571772b510c8c18`.
 4. The builder applies 5,301 changed bytes in 187 ranges and writes BOOG75-MCU1-R139.hex beside the input only after verifying SHA-256 `0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b`. Existing files are preserved. Building never connects to USB or flashes a keyboard.
