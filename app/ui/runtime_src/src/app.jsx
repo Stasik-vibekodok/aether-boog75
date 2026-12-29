@@ -2333,7 +2333,7 @@ function Boog75TesterHistory({view,label,tx,timed=false,context=null}) {
   return <><div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><b>{tx('Event History','История событий')}</b><span className="opacity-70">{tx('Latest','Последние')} {Math.min(retained,timed?60:40)} / {retained} {tx('retained','сохранено')}{count>retained?` · ${count-retained} ${tx('discarded','отброшено')}`:''}</span><button type="button" className="border rounded px-2 py-1" disabled={!retained} onClick={copy}>{tx('Copy log','Копировать журнал')}</button><button type="button" className="border rounded px-2 py-1" disabled={!retained} onClick={()=>save('txt')}>{tx('Export TXT','Экспорт TXT')}</button><button type="button" className="border rounded px-2 py-1" disabled={!retained} onClick={()=>save('json')}>{tx('Export JSON','Экспорт JSON')}</button></div>{notice&&<p role="status" className="text-xs mt-1">{notice}</p>}{manual!==null&&<textarea readOnly aria-label="Copy event log manually" rows={6} className="w-full mt-2 border rounded font-mono text-xs" style={{userSelect:'text'}} value={manual} onFocus={e=>e.target.select()}/>}
   <div className="mt-3 max-h-48 overflow-auto font-mono text-xs" style={{userSelect:'text',WebkitUserSelect:'text'}} aria-label={label}>{retained?view.events.slice(0,timed?60:40).map(e=><div key={e.id} className="flex gap-3 items-baseline"><span>{timed?`${e.ms} ms · `:''}{e.kind} · {e.code}</span><span className="opacity-70">{timed?'':`${e.ms} ms`}{e.duration!==null?` · ${tx(`${e.duration} ms held`,`нажатие ${e.duration} мс`)}`:''}</span>{timed&&e.gap!==null&&<span className={e.near?'text-amber-400':'opacity-70'}>{tx(`${e.gap} ms after its release`,`пауза ${e.gap} мс`)}</span>}</div>):<p className="opacity-60">{tx('No events yet.','Событий пока нет.')}</p>}</div></>;
 }
-function TravelCalibration({lang,buttonClass,cardClass}) {
+function TravelCalibration({lang,buttonClass,cardClass,layout}) {
   const tx=(en,ru)=>lang==='ru'?ru:en;
   const [s,set]=React.useState({stage:'loading'}),[auto,setAuto]=React.useState(false);
   const lock=React.useRef(false), alive=React.useRef(true);
@@ -2365,7 +2365,7 @@ function TravelCalibration({lang,buttonClass,cardClass}) {
   },[s]);
   const msg={
     loading:tx('Checking…','Проверка…'),offline:tx('Connect the keyboard first.','Сначала подключите клавиатуру.'),
-    unsupported:tx('R138 cannot measure individual travel. This experiment requires the R139 model.','R138 не поддерживает замер хода. Мастер доступен только на экспериментальной модели R139.'),
+    unsupported:tx('Individual travel measurement requires R139 or R140.','Для замера хода отдельных клавиш нужна R139 или R140.'),
     ready:tx('Select a key with the mouse.','Выберите клавишу мышью.'),
     rest:tx('Release all keys.','Отпустите все клавиши.'),
     hold:tx('Press fully and hold','Нажмите до упора и удерживайте')+' · '+(1+(s.count||0))+'/2',
@@ -2377,16 +2377,23 @@ function TravelCalibration({lang,buttonClass,cardClass}) {
     error:tx('Check connection. Changes may be partial.','Проверьте подключение. Часть изменений могла примениться.')
   };
   const unavailable=['loading','error','unsupported','offline'].includes(s.stage);
-  return <><div className="a2-head"><h1>{tx('Calibration','Калибровка')} · R139</h1></div>
+  return <>
+    <window.AetherBoog75Board layout={layout} label={tx('Keyboard','Клавиатура')} busy={active||unavailable}
+      selected={new Set(s.key==null?[]:[s.key])}
+      onKey={i=>{document.activeElement?.blur();run('start',i)}}
+      view={(i,k)=>{
+        const skipped=s.skip?.includes(i),pending=s.pending?.includes(i),saved=s.saved?.includes(i);
+        const status=skipped?tx('Skipped for safety','Пропущено для безопасности'):pending?tx('Unsaved','Не сохранено'):saved?tx('Saved','Сохранено'):'';
+        const title=[s.names?.[i]||k.name,status].filter(Boolean).join(' · ');
+        return {disabled:skipped,dim:skipped,badge:pending?'●':saved?'✓':null,off:pending,tone:pending ? .6 : saved ? .3 : undefined,label:title,title};
+      }}/>
+    <p className={'a2-hint'+(active?' on':'')} role="status" data-board-note="">{s.key!=null?s.names[s.key]+' · ':''}{msg[s.stage]}</p>
+    <p className="text-xs text-center text-[var(--text-dim)]" data-board-note="">{!unavailable&&<>✓ {tx('Saved','Сохранено')} {s.saved.length} · ● {tx('Unsaved','Не сохранено')} {s.pending.length} · {tx('Skipped for safety','Для безопасности пропущено')} {s.skip.length}</>}</p>
+    <div className="a2-head"><h1>{tx('Calibration','Калибровка')} · R139 / R140</h1></div>
     <section className={cardClass}>
-      <p>{tx('An estimate from two full presses per key. The common sensor curve stays unchanged.','Два полных нажатия на каждую клавишу дают оценку хода. Общая кривая датчиков остаётся прежней.')}</p>
-      <h2 aria-live="polite" className="text-xl my-3">{s.key!=null?s.names[s.key]+' · ':''}{msg[s.stage]}</h2>
+      <p>{tx('Press each key fully twice, without extra force. The shared sensor curve stays unchanged.','Дважды нажмите выбранную клавишу до упора без лишнего усилия. Общая кривая датчиков остаётся прежней.')}</p>
       {unavailable?<button className={buttonClass} disabled={s.stage==='loading'} onClick={()=>run('open')}>{tx('Check again','Проверить снова')}</button>:<>
         <p>{tx('Keys still reach Windows. Disable macros, close other apps and skip shortcuts. Use the mouse.','Нажатия видит Windows. Отключите макросы, закройте другие приложения и пропустите опасные сочетания. Управляйте мышью.')}</p>
-        <p className="my-2">{tx('Saved','Сохранено')} {s.saved.length} · {tx('Unsaved','Без сохранения')} {s.pending.length} · {tx('Skipped for safety','Для безопасности пропущено')} {s.skip.length}</p>
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(65px,1fr))',gap:4}}>
-          {s.names.map((name,i)=><button key={i} className={buttonClass} disabled={active||s.skip.includes(i)} style={{padding:4,opacity:s.skip.includes(i)?.35:1,outline:s.key===i?'2px solid currentColor':''}} onClick={e=>{e.currentTarget.blur();run('start',i)}}>{s.pending.includes(i)?'● ':s.saved.includes(i)?'✓ ':''}{name}</button>)}
-        </div>
         {active?<button className={buttonClass} onClick={()=>run('cancel')}>{tx('Stop','Остановить')}</button>:<>
           <label className="block my-3"><input type="checkbox" checked={auto} onChange={e=>setAuto(e.target.checked)}/> {tx('Apply on reconnect on this PC. Use with one board only.','Применять при подключении на этом ПК. Используйте только с одной платой.')}</label>
           <button className={buttonClass} disabled={!s.saved.length&&!s.pending.length} onClick={()=>run('save')}>{tx('Save and apply','Сохранить и применить')}</button>
@@ -3317,7 +3324,7 @@ function Boog75Preview() {
         <section className={cardClass}><h2 className="font-title text-xl">{t("Diagnostic snapshot")}</h2><p className="text-sm opacity-75 mt-2">{t("Reads firmware, trigger table, RGB and keymap using verified requests only. No experimental probes or writes. Not a complete backup: advanced slots and calibration are unavailable. Copy the report for troubleshooting; review it before sharing.")}</p><button className={buttonClass+' mt-3'} disabled={busy} onClick={()=>{setDiagnosticText('');call('diagnostic_snapshot')}}>{t("Collect diagnostic snapshot")}</button>{diagnosticText&&<textarea aria-label={t("Diagnostic JSON")} readOnly rows={8} className="block w-full mt-3 rounded bg-black/30 border border-[var(--line)] p-2 font-mono text-xs" value={diagnosticText}/>}</section>
         <section className={cardClass}><h2 className="font-title text-xl">{lang==='ru'?'Журнал USB':'USB log'}</h2><p className="text-sm opacity-75 mt-2">{lang==='ru'?'Что Aether и клавиатура говорили друг другу, когда читались и записывались настройки. Обычных нажатий в нём нет.':'What Aether and the keyboard said to each other while settings were read and written. Ordinary typing is not in it.'}</p><button className={buttonClass+' mt-3'} disabled={busy} onClick={()=>call('usb_trace_report')}>{lang==='ru'?'Экспорт USB-трассировки':'Export USB trace'}</button>{usbText&&<textarea aria-label="USB trace JSON" readOnly rows={10} className="block w-full mt-3 rounded bg-black/30 border border-[var(--line)] p-2 font-mono text-xs" value={usbText}/>}</section>
       </>}
-      {tab==='calibration'&&<TravelCalibration {...{lang,buttonClass,cardClass}}/>}
+      {tab==='calibration'&&<TravelCalibration {...{lang,buttonClass,cardClass}} layout={layout.length?layout:window.AetherBoog75PreviewLayout}/>}
       {tab==='interface'&&<><div className="a2-head"><h1>{tx('Interface','Интерфейс')}</h1></div>
         <section className={cardClass}><h2>{t('Appearance')}</h2><p className="text-sm text-[var(--text-dim)] mt-1">{t('Interface preferences are local; changing them does not write to the keyboard.')}</p><div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4"><label>{t('Language')}<select aria-label={t('Language')} value={lang} onChange={e=>setLang(e.target.value)} className="block w-full p-2 mt-1"><option value="en">English</option><option value="ru">Русский</option></select></label><label>{t('Interface scale')}<select aria-label={t('Interface scale')} value={scale} onChange={e=>setScale(e.target.value)} className="block w-full p-2 mt-1"><option value="85">85%</option><option value="100">100%</option><option value="115">115%</option></select></label></div><button className={buttonClass+' mt-4'} onClick={()=>setThemeOpen(true)}>{t('Open theme editor')}</button></section></>}
       {tab==='connection'&&<><div className="a2-head"><h1>{tx('Connection and background','Подключение и фон')}</h1></div>

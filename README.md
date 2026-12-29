@@ -19,6 +19,12 @@ Configure actuation depth, Rapid Trigger, remaps and lighting for **BOOG75 HE**.
 
 D22's mean scan period was **0.206 ms shorter** than V30-D1 and **0.820 ms shorter** than R139 in these runs. V30-D1 retains the stock scan routines and adds counters and supporting code. Conditions differed. The period is 1000 / rate in Hz. Measuring key motion to game response requires a separate test.
 
+### Potential downsides of faster R140 scanning
+
+- **Timing variation.** In a 90-second D22 game run, 19 intervals exceeded 1.5 ms (about 0.025%), peaking at 1.601 ms. B398 lighting preparation averaged about 223 µs in those intervals versus 14 µs in sampled regular cycles. This was the largest measured stage difference. These figures do not predict individual key latency.
+- **MCU2 timing margin.** Faster transfers depend on the second controller being ready. D22 and R140 add 2 µs before reading. The D22 receive error counter stayed at zero in this run. Other units and prolonged loads remain untested.
+- **Limits of the evidence.** Final R140 omits the D22 counters. Temperature, power draw and board lifetime were not measured. No link to false presses during hard spacebar presses has been established.
+
 ![Quick settings](docs/en-main.png)
 
 ## Interface gallery
@@ -98,8 +104,8 @@ In Remap, press modifiers in order for Fn, Fn + Shift or Fn + Shift + Alt. Relea
 
 ## Known issues
 
+- **PRESSING THE SPACEBAR HARD CAN TRIGGER KEYS IN THE ROW ABOVE.** Use a light touch on the spacebar.
 - **Rare issue.** After a fast sweep across a row, a released key showed 0.1–0.3 mm for several seconds. This happened once and has not recurred. A 0.1 mm threshold could cause an unintended press. If this happens, try a threshold above 0.3 mm. (Restarting Aether or rebooting my PC helped me. Turning off rapidly changing lighting effects or lowering their brightness also helped.)
-- **Hard spacebar presses.** Hitting the spacebar hard can trigger keys in the row above it. Press the spacebar more gently to avoid this.
 - Simulation showed that a hard adjacent strike can retrigger a partly released key or release a very shallow hold. A brushed key can stay down up to five seconds while a neighbour is held. Press it again.
 - Sleep with two keys held can repeat one key on wake. Alt + Shift may switch language twice. Try Win + Space.
 - After about 14 seconds idle, the first press may require 0.2 mm even at 0.1. At 0.1/0.1, brushing or striking neighbouring keys can trigger input. Key flash, Lightning and Trail can turn white under rapid input.

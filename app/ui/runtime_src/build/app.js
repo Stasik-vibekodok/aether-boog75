@@ -3508,7 +3508,8 @@
   function TravelCalibration({
     lang,
     buttonClass,
-    cardClass
+    cardClass,
+    layout
   }) {
     const tx = (en, ru) => lang === 'ru' ? ru : en;
     const [s, set] = React.useState({
@@ -3564,7 +3565,7 @@
     const msg = {
       loading: tx('Checking…', 'Проверка…'),
       offline: tx('Connect the keyboard first.', 'Сначала подключите клавиатуру.'),
-      unsupported: tx('R138 cannot measure individual travel. This experiment requires the R139 model.', 'R138 не поддерживает замер хода. Мастер доступен только на экспериментальной модели R139.'),
+      unsupported: tx('Individual travel measurement requires R139 or R140.', 'Для замера хода отдельных клавиш нужна R139 или R140.'),
       ready: tx('Select a key with the mouse.', 'Выберите клавишу мышью.'),
       rest: tx('Release all keys.', 'Отпустите все клавиши.'),
       hold: tx('Press fully and hold', 'Нажмите до упора и удерживайте') + ' · ' + (1 + (s.count || 0)) + '/2',
@@ -3576,39 +3577,47 @@
       error: tx('Check connection. Changes may be partial.', 'Проверьте подключение. Часть изменений могла примениться.')
     };
     const unavailable = ['loading', 'error', 'unsupported', 'offline'].includes(s.stage);
-    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement(window.AetherBoog75Board, {
+      layout: layout,
+      label: tx('Keyboard', 'Клавиатура'),
+      busy: active || unavailable,
+      selected: new Set(s.key == null ? [] : [s.key]),
+      onKey: i => {
+        document.activeElement?.blur();
+        run('start', i);
+      },
+      view: (i, k) => {
+        const skipped = s.skip?.includes(i),
+          pending = s.pending?.includes(i),
+          saved = s.saved?.includes(i);
+        const status = skipped ? tx('Skipped for safety', 'Пропущено для безопасности') : pending ? tx('Unsaved', 'Не сохранено') : saved ? tx('Saved', 'Сохранено') : '';
+        const title = [s.names?.[i] || k.name, status].filter(Boolean).join(' · ');
+        return {
+          disabled: skipped,
+          dim: skipped,
+          badge: pending ? '●' : saved ? '✓' : null,
+          off: pending,
+          tone: pending ? .6 : saved ? .3 : undefined,
+          label: title,
+          title
+        };
+      }
+    }), /*#__PURE__*/React.createElement("p", {
+      className: 'a2-hint' + (active ? ' on' : ''),
+      role: "status",
+      "data-board-note": ""
+    }, s.key != null ? s.names[s.key] + ' · ' : '', msg[s.stage]), /*#__PURE__*/React.createElement("p", {
+      className: "text-xs text-center text-[var(--text-dim)]",
+      "data-board-note": ""
+    }, !unavailable && /*#__PURE__*/React.createElement(React.Fragment, null, "\u2713 ", tx('Saved', 'Сохранено'), " ", s.saved.length, " \xB7 \u25CF ", tx('Unsaved', 'Не сохранено'), " ", s.pending.length, " \xB7 ", tx('Skipped for safety', 'Для безопасности пропущено'), " ", s.skip.length)), /*#__PURE__*/React.createElement("div", {
       className: "a2-head"
-    }, /*#__PURE__*/React.createElement("h1", null, tx('Calibration', 'Калибровка'), " \xB7 R139")), /*#__PURE__*/React.createElement("section", {
+    }, /*#__PURE__*/React.createElement("h1", null, tx('Calibration', 'Калибровка'), " \xB7 R139 / R140")), /*#__PURE__*/React.createElement("section", {
       className: cardClass
-    }, /*#__PURE__*/React.createElement("p", null, tx('An estimate from two full presses per key. The common sensor curve stays unchanged.', 'Два полных нажатия на каждую клавишу дают оценку хода. Общая кривая датчиков остаётся прежней.')), /*#__PURE__*/React.createElement("h2", {
-      "aria-live": "polite",
-      className: "text-xl my-3"
-    }, s.key != null ? s.names[s.key] + ' · ' : '', msg[s.stage]), unavailable ? /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("p", null, tx('Press each key fully twice, without extra force. The shared sensor curve stays unchanged.', 'Дважды нажмите выбранную клавишу до упора без лишнего усилия. Общая кривая датчиков остаётся прежней.')), unavailable ? /*#__PURE__*/React.createElement("button", {
       className: buttonClass,
       disabled: s.stage === 'loading',
       onClick: () => run('open')
-    }, tx('Check again', 'Проверить снова')) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", null, tx('Keys still reach Windows. Disable macros, close other apps and skip shortcuts. Use the mouse.', 'Нажатия видит Windows. Отключите макросы, закройте другие приложения и пропустите опасные сочетания. Управляйте мышью.')), /*#__PURE__*/React.createElement("p", {
-      className: "my-2"
-    }, tx('Saved', 'Сохранено'), " ", s.saved.length, " \xB7 ", tx('Unsaved', 'Без сохранения'), " ", s.pending.length, " \xB7 ", tx('Skipped for safety', 'Для безопасности пропущено'), " ", s.skip.length), /*#__PURE__*/React.createElement("div", {
-      style: {
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit,minmax(65px,1fr))',
-        gap: 4
-      }
-    }, s.names.map((name, i) => /*#__PURE__*/React.createElement("button", {
-      key: i,
-      className: buttonClass,
-      disabled: active || s.skip.includes(i),
-      style: {
-        padding: 4,
-        opacity: s.skip.includes(i) ? .35 : 1,
-        outline: s.key === i ? '2px solid currentColor' : ''
-      },
-      onClick: e => {
-        e.currentTarget.blur();
-        run('start', i);
-      }
-    }, s.pending.includes(i) ? '● ' : s.saved.includes(i) ? '✓ ' : '', name))), active ? /*#__PURE__*/React.createElement("button", {
+    }, tx('Check again', 'Проверить снова')) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", null, tx('Keys still reach Windows. Disable macros, close other apps and skip shortcuts. Use the mouse.', 'Нажатия видит Windows. Отключите макросы, закройте другие приложения и пропустите опасные сочетания. Управляйте мышью.')), active ? /*#__PURE__*/React.createElement("button", {
       className: buttonClass,
       onClick: () => run('cancel')
     }, tx('Stop', 'Остановить')) : /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("label", {
@@ -8796,7 +8805,8 @@
     }))), tab === 'calibration' && /*#__PURE__*/React.createElement(TravelCalibration, {
       lang,
       buttonClass,
-      cardClass
+      cardClass,
+      layout: layout.length ? layout : window.AetherBoog75PreviewLayout
     }), tab === 'interface' && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       className: "a2-head"
     }, /*#__PURE__*/React.createElement("h1", null, tx('Interface', 'Интерфейс'))), /*#__PURE__*/React.createElement("section", {

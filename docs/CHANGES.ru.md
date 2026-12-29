@@ -15,7 +15,7 @@
 | Настройка ПК | web, служба настройки, src/app.jsx | profile_pc, начальные значения и проверка | whole_profile · старый и повреждённый JSON |
 | Rapid Trigger | distances, points, fine, crt | web.apply, apv1_codec.py, drivers/boog75.py | trigger_modes, rt_toggle, points · разделить RAM и постоянную запись |
 | Макросы | macros (Python + JSX) | keys, bindings, codes, profile_pc | macros · дубли меток и случайный запуск |
-| Калибровка | calibration, web.calibration, src/app.jsx | points, apv1_codec.py | calibration · старые отсчёты, переподключение, чужая версия |
+| Калибровка | calibration, web.calibration, src/app.jsx, board | points, apv1_codec.py | calibration · старые отсчёты, переподключение, чужая версия |
 | Перевод | src/app.jsx → BOOG75_RU, boog75Status | tx компонента, tray, BOOG75-INSTALLER.iss | сверить RU/EN, динамические ошибки и запасной текст |
 | Автозапуск Windows | tray, web.light_autostart | tests/conftest.py, offline_autostart | isolation, light, frozen · не трогать реестр пользователя |
 | Иконка | ui/assets/logo.ico, ui/assets/logo.png | tray, web, BUILD-BOOG75-EXE.bat, BOOG75-INSTALLER.iss | frozen + самотест EXE · ярлыки и трей |
