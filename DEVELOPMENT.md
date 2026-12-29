@@ -63,3 +63,17 @@ Get-FileHash .\release\AetherHE-BOOG75-2.19.1-Universal* -Algorithm SHA256
 1. For an approved release search tracked sources for the old version. Update VERSION and self-test text in `app/boog75_web.py`, trace metadata in `boog75_usb.py`, labels and exports in `src/app.jsx`, assertions in `test_boog75_v162.py` and `test_boog75_v191.py`. Upstream `app/version.py` describes another release stream.
 2. Update AppVersion, OutputBaseFilename, four-part VersionInfoVersion and release-note source in the ISS. Match the installer BAT output check and message. Add bilingual release notes under app, update BOOG75-CHANGELOG, both READMEs, versioned links and commands. Keep AppId stable.
 3. Rebuild UI, test a clean clone and inspect packages. Record dependency versions, hashes and known gaps. Check install, upgrade and removal only in an approved isolated environment. Review source availability, notices and privacy. Prepare a matching vX.Y.Z tag and release draft with checksums and source. Publish only with explicit permission. No automated release workflow is included.
+
+## 6. Universal release contents
+
+Build the app and both firmware builders from one verified commit on `main`. Version the app independently of the firmware numbers.
+
+| GitHub Releases asset | Check |
+|---|---|
+| `AetherHE-BOOG75-<version>-Universal-Setup-RU-EN.exe` | Keep the AppId for upgrades. Setup does not flash firmware. |
+| `AetherHE-BOOG75-<version>-Universal-Portable.zip` | Extract to an empty folder. Run the EXE only with `--self-test`. Check version, `_internal`, licenses and guides. |
+| `BOOG75-R139-Builder.zip` | Include `Build-R139.bat`, `build139.py`, `changes139.txt`, licenses and release notes. |
+| `BOOG75-R140-Builder.zip` | Include the matching R140 files and the developer warning in both languages. R140 is experimental. |
+| `SHA256SUMS.txt` | List each of the four files by exact name with its SHA-256 digest. |
+
+Verify each builder separately with a local V30 copy using the [test matrix](docs/TESTING.md). Keep HEX files, vendor tools, profiles and logs out of ZIPs. After approved publication, check the tag, Latest designation, digests and direct links in both READMEs while signed out. Keep older app releases archived.

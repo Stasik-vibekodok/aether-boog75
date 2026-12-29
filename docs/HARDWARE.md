@@ -8,7 +8,7 @@
 
 **Scope.** 81 positions, KG767U-GR_V10_2023.11.01 (PCB V1.0), factory MCU1 V30 / protocol V11 / MCU2 V18. MCU1 handles input decisions, USB and RGB. MCU2 is understood to supply sensor readings. Its implementation is unverified and remains unchanged. The same USB IDs or a shared download listing cannot establish compatibility with another board.
 
-V30 provides the baseline trigger table, mappings, advanced actions and stock lighting. R139 adds the accumulated MCU1 changes including host RGB frames, custom first press, Fine tuning, per-key Continuous RT control and CAL1 calibration. `firmware/Build-R139.bat` wraps `build139.py`, which checks the original V30 file and applies `changes139.txt` locally with an output hash check. **Only a patch builder is public.** The original image, complete firmware sources, hardware model and updater are outside this tree. A file match proves neither installed version nor board identity.
+V30 provides the baseline trigger table, mappings, advanced actions and stock lighting. R139 adds the accumulated MCU1 changes including host RGB frames, custom first press, Fine tuning, per-key Continuous RT control and CAL1 calibration. `firmware/Build-R139.bat` wraps `build139.py`, which checks the original V30 file and applies `changes139.txt` locally with an output hash check. R140 uses the matching `Build-R140.bat`, `build140.py` and `changes140.txt`. Both builders use the original V30 as input. The original image, complete firmware sources, hardware model and updater are outside this tree. A file match proves neither installed version nor board identity.
 
 ## Transport
 
@@ -27,6 +27,6 @@ For PC effects keep Left-right wave selected and lighting on. Every 75 ms the ho
 
 The magnet changes the field at the sensor. A common curve converts the signal into estimated travel. Rapid Trigger responds to movement after direction changes. Press and Release govern downward and upward movement. A separate first threshold can delay initial activation without increasing subsequent travel. Standard RT can return to the initial threshold on release while Continuous RT keeps tracking movement until the key returns to the top.
 
-CAL1 requires a live R139 response. In `Measurement.feed`, rest, stable bottom hold, release and repeat provide two median estimates. Four samples must span at most six internal units. The two holds may differ by at most eight. Range and per-position checks follow. F11, Print, Win, both Alt and Fn are excluded. Only final spans and preferences persist in `calibration-r139.json`. The curve stays shared. Never transfer calibration between units.
+CAL1 requires a live reply of 139 from either R139 or R140. In `Measurement.feed`, rest, stable bottom hold, release and repeat provide two median estimates. Four samples must span at most six internal units. The two holds may differ by at most eight. Range and per-position checks follow. F11, Print, Win, both Alt and Fn are excluded. Only final spans and preferences persist in `calibration-r139.json`. The curve stays shared. Never transfer calibration between units.
 
 At 0.1 mm small disturbances may cause extra input. Residual travel was observed once. Neighbour interactions in simulation and wake with held keys deserve separate tests. See [known issues](../README.md) for symptoms.

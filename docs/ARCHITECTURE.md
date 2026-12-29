@@ -2,7 +2,7 @@
 
 # From the window to a key
 
-> R140 builder [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
+> One configurator in `app/`. Firmware builders [R139](../firmware/build139.py) · [R140](../firmware/build140.py)
 
 [Development](../DEVELOPMENT.md) · [Hardware](HARDWARE.md) · [Change map](CHANGES.md)
 

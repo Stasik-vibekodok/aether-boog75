@@ -2,19 +2,21 @@
 
 # Evidence and regression checks
 
-> Check both R139 and R140 files. Compare the local output digest with the safety table. A second build must refuse to overwrite the file. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
+> [R139](../firmware/build139.py) · [R140](../firmware/build140.py) · Verify both HEX digests against the [reference table](SAFETY.md#sha-256). Both builders must reject modified V30 inputs and refuse to overwrite existing output.
 
-**low-latency · 1140 passed, 0 skipped** on Windows. Both builders reproduced the reference outputs from stock V30, rejected modified input and refused to overwrite an existing file.
+**2.19.1 Universal · Windows · 1173 passed, 0 skipped.** The extracted portable app passed its self-test. Both builders reproduced the expected HEX files from V30 and the app recognized both. Installation and physical device operation were not exercised.
 
 ## Automated · no device
 
 Use [step 3](../DEVELOPMENT.md). `app/tools/run_boog75_offline_tests.py` redirects home and app folders to a temporary location, disables pytest plugin autoload, clears BOOG75_ENABLE_WRITE and replaces HID enumeration and device constructors with failing stubs. It discovers `app/tests/test_boog75*.py`. Keep new tests under this pattern and use synthetic inputs. The runner cannot protect against arbitrary native code or subprocesses. Review those first.
 
-2.18.2 results in both a restricted Windows sandbox and a regular Windows environment with Python 3.12.4 and Node 20.16.0: **1139 passed, 0 skipped**. Investigate any skips in this environment. Verify package imports, layout, HTML and icon with the build's self-test. It does not exercise rendering or real USB.
+The count applies to `v2.19.1`. Investigate skips in each new run. The package self-test checks imports, layout, HTML and icon. It does not exercise rendering or USB.
 
 The `test_boog75_ui_build.py` test copies the UI sources and layout to a temporary folder without the generated HTML or compiled JS in build. It checks compilation and six embedded fonts. The test skips when Node.js is missing from PATH. For UI changes install Node.js 20 and confirm the test ran.
 
 ### File recognition without firmware images
+
+For reply 139, verify the shared `R139 / R140` label, manual choice across restart and reread, reset after a detected update and transition to R138 on reply 138. File checks must not identify the installed version. See `test_shared_reply_preserves_user_choice_until_update` and `test_legacy_auto_label_and_checked_file_are_not_proof`.
 
 In `app/tests/test_boog75_update.py`, `test_a_chosen_file` covers R140, R139, R138, R137, R136, DW01 and all five prohibited versions R124, R127, R130, R131 and R132. It first checks fixed public SHA-256 digests, names, verdicts and stop decisions against the application catalogue. A separate test compares the entire catalogue with the [safety table](SAFETY.md#sha-256).
 
@@ -54,5 +56,3 @@ Test suffixes below follow `test_boog75_`. Exercise negative paths with fakes an
 Follow [safety](SAFETY.md). Define expected state and a stop condition before each test. For a separately authorised lighting check, note the active effect, sleep and wake Windows without holding keys, then compare without restarting. Record observations without raw input. Never include flashing in routine regression.
 
 Previously verified on hardware: Windows EXE, Fine tuning, Russian UI and owner-confirmed lighting resume after sleep. Installation, upgrade and removal were also checked previously. This does not establish recovery after failed flashing, other units, ISO, Windows 10, full-screen game capture or latency.
-
-Check shared response 139, manual selection and reset after updates.

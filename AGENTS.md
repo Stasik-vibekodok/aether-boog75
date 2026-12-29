@@ -9,3 +9,10 @@ Windows x64 configurator for the 81-key BOOG75 HE. Stable release. Work offline 
 4. Follow [development](DEVELOPMENT.md) and [regression checks](docs/TESTING.md). For docs check paths, links and language parity. For code run the offline suite, rebuild changed UI first, for packaging build and self-test. Report exact passes, skips and gaps. Update both guides, map, tests and decision rationale when affected.
 
 Get specific permission before normal launch, hardware access, changing USB traffic, installing, stopping a running copy, deleting data/features, publishing or releasing. Never automate flashing. Keep personal files outside Git.
+
+## Before making changes
+
+- Start from `main` and use a short-lived topic branch. Both firmwares share the configurator in `app/`. Their separate builders live in `firmware/`. Keep a single app release.
+- Recommend R139 for normal use. R140 is experimental. Faster scanning runs on MCU1. Installing Aether does not change the scan rate. Hardware measurements cover D22. Final R140 was tested in simulation. Half a scan period is an estimate of scan wait only.
+- Both firmwares report 139. Preserve the `R139 / R140` label and explicit user selection in `Firmware.heard`. SHA-256 identifies a selected HEX. It cannot prove installation. See [regression checks](docs/TESTING.md).
+- Follow the [release checklist](DEVELOPMENT.md). Ship one installer, one portable ZIP, two independent builders and `SHA256SUMS.txt`.

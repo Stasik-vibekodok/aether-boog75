@@ -2,7 +2,7 @@
 
 # От окна до клавиши
 
-> Сборщик R140 [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.ru.md)
+> Один конфигуратор в `app/`. Сборщики прошивок [R139](../firmware/build139.py) · [R140](../firmware/build140.py)
 
 [Разработка](../DEVELOPMENT.ru.md) · [Плата](HARDWARE.ru.md) · [Карта изменений](CHANGES.ru.md)
 

@@ -2,7 +2,7 @@
 
 # Что и где менять
 
-> Сборщик R140 и проверка файла [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.ru.md)
+> Один конфигуратор в `app/`. Сборщики прошивок [R139](../firmware/build139.py) · [R140](../firmware/build140.py)
 
 Пути от `app/`. Для UI начало пути `ui/runtime_src/`, компонент означает `src/components/boog75-ИМЯ.jsx`. Сокращения Python и тестов означают `boog75_ИМЯ.py` и `tests/test_boog75_ИМЯ.py`. См. [сборку](../DEVELOPMENT.ru.md) и [уровни проверки](TESTING.ru.md).
 
@@ -25,5 +25,4 @@
 | Установщик | BOOG75-INSTALLER.iss | BUILD-BOOG75-INSTALLER.bat, описание версии | компиляция · сохранить AppId, пути и настройки |
 | Fn, Remap | remap, layers, codes | web.layers_write, drivers/boog75.py | layers, remap · неопределённость при потере ответа |
 | Полный профиль | profiles, full_profiles, profile_pc | bindings, web.apply_full_profile | whole_profile, resync · частичное применение и откат |
-
-Выбор версии прошивки · `boog75_firmware.Firmware.heard`, `boog75-firmware.jsx`, `test_boog75_update.py`.
+| Ответ 139 и ручной выбор | firmware.Firmware.heard, boog75-firmware.jsx | web._heard, firmware.json | update · проверка файла не подтверждает установку |
