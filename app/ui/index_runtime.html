@@ -46099,6 +46099,12 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   const GREEN = '#27a35a';
   // What the keyboard decided, from the events it sent to Windows. `last`: the depth read before the press and the one after it.
   // Without `low` the key was as deep before. Without `high` it was let go before the depth could be read.
+  // Keep the keyboard and the result below it stationary when the reading changes.
+  // One pixel covers fractional line-height rounding at 85% and 115% zoom.
+  const pressStyle = {
+    minHeight: 'calc(2lh + 1px)',
+    fontVariantNumeric: 'tabular-nums'
+  };
   function Boog75LastPress({
     last,
     mark,
@@ -46109,14 +46115,18 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       mm = v => v.toFixed(v === .15 ? 2 : 1).replace('.', lang === 'ru' ? ',' : '.');
     if (!last) return /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-3",
-      "data-testid": "last-press"
-    }, tx(['Press a key slowly: here you will see at what depth it acted.', 'Медленно нажмите клавишу: здесь появится, на какой глубине она сработала.']));
+      "data-testid": "last-press",
+      style: pressStyle
+    }, tx(['Press a key slowly to see its actuation depth.', 'Медленно нажмите клавишу, чтобы увидеть глубину срабатывания.']));
     const set = mark?.(last.key),
       known = last.high != null;
     return /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-3",
-      "data-testid": "last-press"
-    }, tx(['Last press: ', 'Последнее срабатывание: ']), /*#__PURE__*/React.createElement("b", null, name(last.key)), known ? /*#__PURE__*/React.createElement(React.Fragment, null, ", ", last.low == null ? tx(['no deeper than ', 'не глубже ']) : /*#__PURE__*/React.createElement(React.Fragment, null, tx(['between ', 'между ']), /*#__PURE__*/React.createElement("b", null, mm(last.low / 10)), tx([' and ', ' и '])), /*#__PURE__*/React.createElement("b", null, mm(last.high / 10)), tx([' mm', ' мм'])) : tx([', let go before its depth could be read. Normal for a very short tap.', ', отпущена раньше, чем удалось прочитать глубину. Для очень короткого удара это нормально.']), Number.isFinite(set) && /*#__PURE__*/React.createElement(React.Fragment, null, tx([' · first press point set: ', ' · задан порог первого нажатия: ']), mm(set), tx([' mm', ' мм'])));
+      "data-testid": "last-press",
+      style: pressStyle
+    }, tx(known ? ['Last press: ', 'Последнее срабатывание: '] : ['Quick tap: ', 'Короткое нажатие: ']), /*#__PURE__*/React.createElement("b", null, name(last.key)), known ? /*#__PURE__*/React.createElement(React.Fragment, null, ", ", last.low == null ? tx(['no deeper than ', 'не глубже ']) : /*#__PURE__*/React.createElement(React.Fragment, null, tx(['between ', 'между ']), /*#__PURE__*/React.createElement("b", null, mm(last.low / 10)), tx([' and ', ' и '])), /*#__PURE__*/React.createElement("b", null, mm(last.high / 10)), tx([' mm', ' мм'])) : tx([', depth unavailable.', ', глубина не измерена.']), Number.isFinite(set) && /*#__PURE__*/React.createElement("span", {
+      className: "block"
+    }, tx(['First press point: ', 'Порог первого нажатия: ']), /*#__PURE__*/React.createElement("b", null, mm(set), tx([' mm', ' мм']))));
   }
   window.AetherBoog75LastPress = Boog75LastPress;
   window.AetherBoog75On = GREEN;
@@ -46204,7 +46214,8 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         return k ? window.AetherBoog75Key.name(k) : '#' + i;
       }
     }) : /*#__PURE__*/React.createElement("p", {
-      className: "text-sm text-amber-400 mt-3"
+      className: "text-sm text-amber-400 mt-3",
+      style: pressStyle
     }, tx(['Windows does not report key presses, so only the depth is shown.', 'Windows не сообщает о нажатиях, поэтому видна только глубина.'])), note, /*#__PURE__*/React.createElement("div", {
       className: "mt-4"
     }), /*#__PURE__*/React.createElement(window.AetherBoog75Case, {

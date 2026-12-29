@@ -10,11 +10,14 @@ const problems={
 const GREEN='#27a35a';
 // What the keyboard decided, from the events it sent to Windows. `last`: the depth read before the press and the one after it.
 // Without `low` the key was as deep before. Without `high` it was let go before the depth could be read.
+// Keep the keyboard and the result below it stationary when the reading changes.
+// One pixel covers fractional line-height rounding at 85% and 115% zoom.
+const pressStyle={minHeight:'calc(2lh + 1px)',fontVariantNumeric:'tabular-nums'};
 function Boog75LastPress({last,mark,name,lang}) {
  const tx=p=>p[lang==='ru'?1:0],mm=v=>v.toFixed(v===.15?2:1).replace('.',lang==='ru'?',':'.');
- if(!last)return <p className="text-sm mt-3" data-testid="last-press">{tx(['Press a key slowly: here you will see at what depth it acted.','Медленно нажмите клавишу: здесь появится, на какой глубине она сработала.'])}</p>;
+ if(!last)return <p className="text-sm mt-3" data-testid="last-press" style={pressStyle}>{tx(['Press a key slowly to see its actuation depth.','Медленно нажмите клавишу, чтобы увидеть глубину срабатывания.'])}</p>;
  const set=mark?.(last.key),known=last.high!=null;
- return <p className="text-sm mt-3" data-testid="last-press">{tx(['Last press: ','Последнее срабатывание: '])}<b>{name(last.key)}</b>{known?<>, {last.low==null?tx(['no deeper than ','не глубже ']):<>{tx(['between ','между '])}<b>{mm(last.low/10)}</b>{tx([' and ',' и '])}</>}<b>{mm(last.high/10)}</b>{tx([' mm',' мм'])}</>:tx([', let go before its depth could be read. Normal for a very short tap.',', отпущена раньше, чем удалось прочитать глубину. Для очень короткого удара это нормально.'])}{Number.isFinite(set)&&<>{tx([' · first press point set: ',' · задан порог первого нажатия: '])}{mm(set)}{tx([' mm',' мм'])}</>}</p>;
+ return <p className="text-sm mt-3" data-testid="last-press" style={pressStyle}>{tx(known?['Last press: ','Последнее срабатывание: ']:['Quick tap: ','Короткое нажатие: '])}<b>{name(last.key)}</b>{known?<>, {last.low==null?tx(['no deeper than ','не глубже ']):<>{tx(['between ','между '])}<b>{mm(last.low/10)}</b>{tx([' and ',' и '])}</>}<b>{mm(last.high/10)}</b>{tx([' mm',' мм'])}</>:tx([', depth unavailable.',', глубина не измерена.'])}{Number.isFinite(set)&&<span className="block">{tx(['First press point: ','Порог первого нажатия: '])}<b>{mm(set)}{tx([' mm',' мм'])}</b></span>}</p>;
 }
 window.AetherBoog75LastPress=Boog75LastPress;window.AetherBoog75On=GREEN;
 function Boog75Depth({buttonClass,cardClass,lang,mark,note}) {
@@ -44,7 +47,7 @@ function Boog75Depth({buttonClass,cardClass,lang,mark,note}) {
  {!api?<section className={cardClass}><p>{tx(['Available in the desktop app only.','Доступно только в программе для Windows.'])}</p></section>:<section className={cardClass}>
   <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" data-testid="depth-state" className={'text-sm'+(problem?' text-amber-400':'')}>{tx(problem?problems[problem]:depths?['Reading','Идёт чтение']:['Connecting…','Подключаюсь…'])}</p>
   <button className={buttonClass} onClick={()=>setMost(depths?[...depths]:Array(81).fill(0))}>{tx(['Reset the deepest','Сбросить максимумы'])}</button></div>
-  {acts.keys?<Boog75LastPress last={acts.last} mark={mark} lang={lang} name={i=>{const k=layout.find(k=>Number(k.index)===i);return k?window.AetherBoog75Key.name(k):'#'+i;}}/>:<p className="text-sm text-amber-400 mt-3">{tx(['Windows does not report key presses, so only the depth is shown.','Windows не сообщает о нажатиях, поэтому видна только глубина.'])}</p>}
+  {acts.keys?<Boog75LastPress last={acts.last} mark={mark} lang={lang} name={i=>{const k=layout.find(k=>Number(k.index)===i);return k?window.AetherBoog75Key.name(k):'#'+i;}}/>:<p className="text-sm text-amber-400 mt-3" style={pressStyle}>{tx(['Windows does not report key presses, so only the depth is shown.','Windows не сообщает о нажатиях, поэтому видна только глубина.'])}</p>}
   {note}
   <div className="mt-4"/><window.AetherBoog75Case role="group" aria-label={tx(['Depth of keys','Глубина клавиш'])}>{layout.map(k=>{const i=Number(k.index),v=depths?.[i]??0,on=acts.on.includes(i),m=mark?.(i);return <div key={i} data-testid={'depth-'+i} data-on={on?'1':'0'} title={k.name+(on?tx([' · on',' · сработала']):'')} className="a2-key" style={{...window.AetherBoog75Key.pos(k),...(on?{outline:'2px solid '+GREEN,outlineOffset:1}:{})}}>
    <div style={{position:'absolute',left:0,right:0,top:0,height:`${v/40*100}%`,background:on?GREEN:'color-mix(in srgb, var(--accent) 45%, #15181a)'}}/>

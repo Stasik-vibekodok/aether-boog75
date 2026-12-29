@@ -85,6 +85,7 @@ The wizard estimates travel and keeps the common sensor curve. False activations
 **PC lighting effects require R139 and Aether running.** You can minimize the window to the tray. Exiting Aether leaves steady white lighting.
 
 - In **Lighting → Keyboard memory**, select **Left-right wave** and apply. If Fn changes this mode, select it again. Fn + ↑/↓ controls hardware brightness down to zero. Windows cannot see Fn alone, so it triggers no press effect.
+- **0.1 mm actuation.** The stock BOOG75 HE configurator locked out the 0.1 mm first press point. Aether with R139 or R140 unlocks it for every key except Fn. Accidental presses are more likely at this setting.
 - Press, Release, Remap, Fn layers, DKS, Mod Tap and SOCD run on the keyboard. Custom first press points (80 keys, excluding Fn), Fine tuning and disabled Continuous RT survive until power loss. After reconnect, first press follows Press and Continuous RT is on until Aether reapplies your settings. Full profiles and disabled Advanced Keys assignments live on the PC.
 - The PC plays up to 11 macro triggers using F14–F24. Without Aether those key codes go to Windows. Normal privileges cannot send macro input to elevated windows. Anti-cheat may ban macro use. Check game and tournament rules for SOCD and Rappy Snappy too.
 - Audio and app actions from DKS or Mod Tap need Aether's macro workaround. Remap handles them directly. Use a click macro for mouse actions in DKS or Mod Tap.
@@ -96,7 +97,8 @@ In Remap, press modifiers in order for Fn, Fn + Shift or Fn + Shift + Alt. Relea
 
 ## Known issues
 
-- **Rare issue.** After a fast sweep across a row, a released key showed 0.1–0.3 mm for several seconds. This happened once and has not recurred. A 0.1 mm threshold could cause an unintended press. If this happens, try a threshold above 0.3 mm.
+- **Rare issue.** After a fast sweep across a row, a released key showed 0.1–0.3 mm for several seconds. This happened once and has not recurred. A 0.1 mm threshold could cause an unintended press. If this happens, try a threshold above 0.3 mm. (Restarting Aether or rebooting my PC helped me. Turning off rapidly changing lighting effects or lowering their brightness also helped.)
+- **Hard spacebar presses.** Hitting the spacebar hard can trigger keys in the row above it. Press the spacebar more gently to avoid this.
 - Simulation showed that a hard adjacent strike can retrigger a partly released key or release a very shallow hold. A brushed key can stay down up to five seconds while a neighbour is held. Press it again.
 - Sleep with two keys held can repeat one key on wake. Alt + Shift may switch language twice. Try Win + Space.
 - After about 14 seconds idle, the first press may require 0.2 mm even at 0.1. At 0.1/0.1, brushing or striking neighbouring keys can trigger input. Key flash, Lightning and Trail can turn white under rapid input.
