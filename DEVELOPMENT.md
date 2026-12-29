@@ -1,6 +1,6 @@
 [Русский](DEVELOPMENT.ru.md)
 
-# Windows development · 2.19.0-r140.1
+# Windows development · 2.19.1
 
 Read [safety](docs/SAFETY.md) before running anything. The following PowerShell blocks build files and test offline. Stop on any failure. Use a fresh directory because PyInstaller replaces its output.
 
@@ -9,7 +9,7 @@ Read [safety](docs/SAFETY.md) before running anything. The following PowerShell 
 Use Windows x64. Install Git for Windows, 64-bit Python 3.12 with the py launcher and Node.js 20 on PATH. Reopen PowerShell. For the installed UI ensure Edge WebView2 Runtime is present. Install Inno Setup 7 in a standard location for Setup. Downloading the GitHub source ZIP and extracting it also works for building. In that case open PowerShell in the folder containing app and skip the first two lines.
 
 ```powershell
-git clone --branch low-latency https://github.com/Stasik-vibekodok/aether-boog75.git public-docs
+git clone https://github.com/Stasik-vibekodok/aether-boog75.git public-docs
 Set-Location public-docs
 py -3.12 --version
 node --version
@@ -51,11 +51,11 @@ The full Windows run uses Node.js 20 and Python 3.12. No firmware images are req
 cmd /c ".\app\BUILD-BOOG75-INSTALLER.bat <nul"
 ```
 
-This repeats the full build and compiles `app/BOOG75-INSTALLER.iss`. Redirecting input skips the final pause. Check for `release/AetherHE-BOOG75-2.19.0-R140-Experimental-Setup-RU-EN.exe`. For portable only, step 3 suffices. Archive the entire folder including _internal and notices. Use a fresh ZIP destination.
+This repeats the full build and compiles `app/BOOG75-INSTALLER.iss`. Redirecting input skips the final pause. Check for `release/AetherHE-BOOG75-2.19.1-Universal-Setup-RU-EN.exe`. For portable only, step 3 suffices. Archive the entire folder including _internal and notices. Use a fresh ZIP destination.
 
 ```powershell
-Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.0-R140-Experimental-Portable.zip
-Get-FileHash .\release\AetherHE-BOOG75-2.19.0-R140-Experimental* -Algorithm SHA256
+Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.1-Universal-Portable.zip
+Get-FileHash .\release\AetherHE-BOOG75-2.19.1-Universal* -Algorithm SHA256
 ```
 
 ## 5. Future release checklist

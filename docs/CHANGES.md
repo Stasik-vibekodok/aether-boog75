@@ -25,3 +25,5 @@ Paths start in `app/`. UI paths start in `ui/runtime_src/`, component names expa
 | Installer | BOOG75-INSTALLER.iss | BUILD-BOOG75-INSTALLER.bat, release notes | compile · preserve AppId, paths, user settings |
 | Fn, Remap | remap, layers, codes | web.layers_write, drivers/boog75.py | layers, remap · unknown after missed reply |
 | Full profile | profiles, full_profiles, profile_pc | bindings, web.apply_full_profile | whole_profile, resync · partial apply and rollback |
+
+Firmware selection · `boog75_firmware.Firmware.heard`, `boog75-firmware.jsx`, `test_boog75_update.py`.

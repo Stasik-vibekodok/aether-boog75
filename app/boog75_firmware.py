@@ -1,7 +1,6 @@
 """Which firmware the keyboard has, what a HEX file is, and what a firmware update has changed in the settings.
 
-The keyboard cannot tell its number: R125 and newer answer alike. So the person says it, once after a reset,
-and the program remembers it. An update puts Press, Release, modes and assignments back to those of the maker.
+R139 and R140 share a CAL1 reply. Keep them grouped until the user identifies the installed firmware. An update puts Press, Release, modes and assignments back to those of the maker.
 A snapshot taken before shows afterwards what is different. Everything goes back only after a click in the window.
 """
 import base64
@@ -50,7 +49,8 @@ KNOWN = {
     'f8fa24db601fc8d4f7ef68873b4608ed820a57016aee3ded9483a75650d2b079': ('DW01', 'old'),
 }
 NEVER = ('2mm', 'nolight', 'replaced')
-NAMES = tuple(n for n, _ in KNOWN.values()) + ('other',)
+SHARED = 'R139 / R140'
+NAMES = tuple(n for n, _ in KNOWN.values()) + (SHARED, 'other')
 FIRST = 'R138'                      # on the keyboard since 25.12.2026, it told its number itself
 HEX_BYTES = 4_000_000
 
@@ -85,6 +85,8 @@ class Firmware:
         self.path = Path(path) if path else boog75_light.default_folder() / 'firmware.json'
         d = _load(self.path)
         self.name = d['name'] if d.get('name') in NAMES else FIRST
+        # Older builds could have silently replaced a manual R140 label with R139.
+        self.confirmed = d.get('confirmed') is True and self.name in ('R139', 'R140')
         self.at = d['at'] if isinstance(d.get('at'), str) else None
         self.ask = d.get('ask') is True
         self.told = d.get('told') is True           # this reset is known, do not ask again for it
@@ -94,19 +96,22 @@ class Firmware:
 
     def _save(self):
         try:
-            atomic(self.path, dict(schema=1, name=self.name, at=self.at, ask=self.ask, told=self.told, picked=self.picked))
+            atomic(self.path, dict(schema=1, name=self.name, at=self.at, ask=self.ask, told=self.told, picked=self.picked, confirmed=self.confirmed))
         except OSError as e:
             log.warning('firmware name not saved: %s', e)
 
     def say(self, name):
         if name not in NAMES:
             raise ValueError('Unknown firmware')
+        self.confirmed = name in ('R139', 'R140')
         self.name, self.at, self.ask, self.picked = name, _now(), False, None
         self._save()
 
     def heard(self, number):
-        """The keyboard has told its number itself, R138 is the first that does. Then nobody needs to be asked."""
-        name = f'R{number}'
+        """R139 and R140 both report 139 for CAL1. Checking a HEX is not an installation."""
+        if number == 139 and self.confirmed and not self.ask:
+            return
+        name = SHARED if number == 139 else f'R{number}'
         if name in NAMES and (self.ask or self.name != name):
             self.say(name)
 
@@ -117,6 +122,7 @@ class Firmware:
 
     def updated(self):
         """The boot loader was there and the keyboard is back."""
+        self.confirmed = False
         self.ask = self._covered = True
         self._save()
 

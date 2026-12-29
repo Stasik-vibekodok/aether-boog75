@@ -25,3 +25,5 @@
 | Установщик | BOOG75-INSTALLER.iss | BUILD-BOOG75-INSTALLER.bat, описание версии | компиляция · сохранить AppId, пути и настройки |
 | Fn, Remap | remap, layers, codes | web.layers_write, drivers/boog75.py | layers, remap · неопределённость при потере ответа |
 | Полный профиль | profiles, full_profiles, profile_pc | bindings, web.apply_full_profile | whole_profile, resync · частичное применение и откат |
+
+Выбор версии прошивки · `boog75_firmware.Firmware.heard`, `boog75-firmware.jsx`, `test_boog75_update.py`.

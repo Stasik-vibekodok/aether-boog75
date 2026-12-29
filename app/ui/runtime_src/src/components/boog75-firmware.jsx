@@ -9,6 +9,8 @@ const warn={color:'#ff8d84'};
 // What the known list of docs/SAFETY.md says about the chosen file.
 function verdict(file,now,tx) {
   const n=file.name,here=n&&n===now?tx(' As far as Aether knows, it is on the keyboard already.',' По записи Aether она уже стоит в клавиатуре.'):'';
+  if(file.verdict==='new'&&n==='R139')return [1,tx('R139 is the recommended firmware. The file matches the reference. Recovery is not guaranteed.','R139 — рекомендуемая прошивка. Файл совпадает с эталоном. Восстановление не гарантировано.')+here];
+  if(file.verdict==='new'&&n==='R140')return [1,tx('R140 is experimental. The file matches the reference. The developer recommends R139 instead. Recovery is not guaranteed.','R140 — экспериментальная прошивка. Файл совпадает с эталоном. Разработчик рекомендует использовать R139. Восстановление не гарантировано.')+here];
   return {
     new:[1,tx(`${n}: a known file. Experimental firmware, tested on a model. Recovery is not guaranteed.`,`${n}: файл известный. Экспериментальная прошивка проверена на модели. Восстановление не гарантировано.`)+here],
     good:[0,tx(`${n}: a known file, this firmware has worked on your keyboard.`,`${n}: файл известный, эта прошивка работала на вашей клавиатуре.`)+here],
@@ -98,6 +100,7 @@ function Boog75Firmware({lang,busy,connected,update,firmware,name,status,work,co
   const [grade,text]=file?verdict(file,firmware?.name,tx):[],free=!update?.state;
   return <><div className="a2-head"><h1>{tx('Firmware update','Подготовка к прошивке')}</h1></div>
     <section className={cardClass}><p className="text-sm mb-2"><b>{tx('Only for installing a new firmware, the program inside the keyboard. In everyday use nothing here is needed.','Нужно, только когда вы ставите новую прошивку, то есть программу внутри клавиатуры. В обычной работе здесь ничего нажимать не надо.')}</b></p><p className="text-sm">{tx('Aether installs nothing by itself. It saves your settings, checks the file, steps aside while your firmware program works, and then shows what has changed.','Сам Aether ничего не прошивает. Он сохраняет настройки, проверяет файл, не мешает программе прошивки и потом показывает, что изменилось.')}</p>
+      <p className="mt-2 text-sm">{tx('Both R139 and R140 report 139. Choose the version manually only if you know which one is installed. Checking a file does not change the keyboard.','R139 и R140 сообщают один и тот же номер 139. Укажите версию вручную, только если точно знаете, какая установлена. Проверка файла не меняет прошивку клавиатуры.')}</p>
       <div className="flex flex-wrap items-center gap-2 mt-3"><label className="text-sm flex flex-wrap items-center gap-2">{tx('Firmware on the keyboard, in your words:','Прошивка в клавиатуре, с ваших слов:')} <select className="p-2" data-testid="firmware-name" disabled={busy||!firmware} value={pick} onChange={e=>{setPick(e.target.value);run(()=>work('firmware_say',e.target.value));}}>{(firmware?.names||[]).map(n=><option key={n} value={n}>{nameOf(n,tx)}</option>)}</select></label></div></section>
     {error&&<p role="alert" className="text-sm text-amber-400" data-testid="update-error">{error}</p>}
     <div className="a2-cards two">

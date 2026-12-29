@@ -2,7 +2,7 @@
 
 # Evidence and regression checks
 
-> The low-latency branch adds an R140 file test. Compare the local output digest with the safety table. A second build must refuse to overwrite the file. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
+> Check both R139 and R140 files. Compare the local output digest with the safety table. A second build must refuse to overwrite the file. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
 
 **low-latency · 1140 passed, 0 skipped** on Windows. Both builders reproduced the reference outputs from stock V30, rejected modified input and refused to overwrite an existing file.
 
@@ -54,3 +54,5 @@ Test suffixes below follow `test_boog75_`. Exercise negative paths with fakes an
 Follow [safety](SAFETY.md). Define expected state and a stop condition before each test. For a separately authorised lighting check, note the active effect, sleep and wake Windows without holding keys, then compare without restarting. Record observations without raw input. Never include flashing in routine regression.
 
 Previously verified on hardware: Windows EXE, Fine tuning, Russian UI and owner-confirmed lighting resume after sleep. Installation, upgrade and removal were also checked previously. This does not establish recovery after failed flashing, other units, ISO, Windows 10, full-screen game capture or latency.
+
+Check shared response 139, manual selection and reset after updates.

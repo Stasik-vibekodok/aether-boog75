@@ -46550,6 +46550,8 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
   function verdict(file, now, tx) {
     const n = file.name,
       here = n && n === now ? tx(' As far as Aether knows, it is on the keyboard already.', ' По записи Aether она уже стоит в клавиатуре.') : '';
+    if (file.verdict === 'new' && n === 'R139') return [1, tx('R139 is the recommended firmware. The file matches the reference. Recovery is not guaranteed.', 'R139 — рекомендуемая прошивка. Файл совпадает с эталоном. Восстановление не гарантировано.') + here];
+    if (file.verdict === 'new' && n === 'R140') return [1, tx('R140 is experimental. The file matches the reference. The developer recommends R139 instead. Recovery is not guaranteed.', 'R140 — экспериментальная прошивка. Файл совпадает с эталоном. Разработчик рекомендует использовать R139. Восстановление не гарантировано.') + here];
     return {
       new: [1, tx(`${n}: a known file. Experimental firmware, tested on a model. Recovery is not guaranteed.`, `${n}: файл известный. Экспериментальная прошивка проверена на модели. Восстановление не гарантировано.`) + here],
       good: [0, tx(`${n}: a known file, this firmware has worked on your keyboard.`, `${n}: файл известный, эта прошивка работала на вашей клавиатуре.`) + here],
@@ -46810,7 +46812,9 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "text-sm mb-2"
     }, /*#__PURE__*/React.createElement("b", null, tx('Only for installing a new firmware, the program inside the keyboard. In everyday use nothing here is needed.', 'Нужно, только когда вы ставите новую прошивку, то есть программу внутри клавиатуры. В обычной работе здесь ничего нажимать не надо.'))), /*#__PURE__*/React.createElement("p", {
       className: "text-sm"
-    }, tx('Aether installs nothing by itself. It saves your settings, checks the file, steps aside while your firmware program works, and then shows what has changed.', 'Сам Aether ничего не прошивает. Он сохраняет настройки, проверяет файл, не мешает программе прошивки и потом показывает, что изменилось.')), /*#__PURE__*/React.createElement("div", {
+    }, tx('Aether installs nothing by itself. It saves your settings, checks the file, steps aside while your firmware program works, and then shows what has changed.', 'Сам Aether ничего не прошивает. Он сохраняет настройки, проверяет файл, не мешает программе прошивки и потом показывает, что изменилось.')), /*#__PURE__*/React.createElement("p", {
+      className: "mt-2 text-sm"
+    }, tx('Both R139 and R140 report 139. Choose the version manually only if you know which one is installed. Checking a file does not change the keyboard.', 'R139 и R140 сообщают один и тот же номер 139. Укажите версию вручную, только если точно знаете, какая установлена. Проверка файла не меняет прошивку клавиатуры.')), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap items-center gap-2 mt-3"
     }, /*#__PURE__*/React.createElement("label", {
       className: "text-sm flex flex-wrap items-center gap-2"
@@ -54737,7 +54741,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     const whole = v => v === null ? null : Math.round(v);
     const snapshot = () => ({
       schema: 1,
-      app: 'BOOG75 2.19.0-r140.1',
+      app: 'BOOG75 2.19.1',
       source: 'focused OS key events',
       test: label,
       context,
@@ -59239,7 +59243,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       name: id
     }), tx(...name))))), /*#__PURE__*/React.createElement("p", {
       className: "a2-version"
-    }, "Aether 2.19.0 \xB7 R140 \xB7 EXP")), /*#__PURE__*/React.createElement("div", {
+    }, "Aether 2.19.1")), /*#__PURE__*/React.createElement("div", {
       className: "a2-main"
     }, /*#__PURE__*/React.createElement("header", {
       className: "a2-top"
@@ -60233,7 +60237,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "a2-head"
     }, /*#__PURE__*/React.createElement("h1", null, t('About'))), /*#__PURE__*/React.createElement("section", {
       className: cardClass
-    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.19.0-r140.1 \xB7 R140-Experimental"), /*#__PURE__*/React.createElement("p", {
+    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.19.1 \xB7 R139 / R140"), /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-3"
     }, t('Local profiles and backups are retained when uninstalling.')), /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-[var(--text-dim)] mt-3"

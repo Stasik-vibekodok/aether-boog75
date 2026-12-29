@@ -89,7 +89,7 @@ class UsbTrace:
         self.events.append(dict(ms=round((time.monotonic()-self.started)*1000,1),operation=name,error=error))
 
     def export(self):
-        return dict(schema=1,app='BOOG75 2.19.0-r140.1',device='36B5:2F8F',session=self.session,
+        return dict(schema=1,app='BOOG75 2.19.1',device='36B5:2F8F',session=self.session,
                     dropped=self.seq-len(self.frames),ack_counter_authorization=self.proof,
                     ack_origin=self.proof_origin if self.proof is not None else None,frames=list(self.frames),events=list(self.events),
                     slot_read_0x75={'enabled':False,'source_packets':slot_read_preview(),'note':'Source send disabled; offline only.'},

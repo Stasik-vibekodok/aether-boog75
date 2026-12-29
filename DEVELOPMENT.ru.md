@@ -1,6 +1,6 @@
 [English](DEVELOPMENT.md)
 
-# Разработка на Windows · 2.19.0-r140.1
+# Разработка на Windows · 2.19.1
 
 Перед запуском прочитайте [правила безопасности](docs/SAFETY.ru.md). Блоки PowerShell ниже собирают файлы и проверяют их автономно. При любой ошибке остановитесь. Используйте новую папку, поскольку PyInstaller заменяет результат.
 
@@ -9,7 +9,7 @@
 Нужна Windows x64. Установите Git for Windows, 64-разрядный Python 3.12 с загрузчиком py и Node.js 20 в PATH. Откройте PowerShell заново. Для окна программы нужен Edge WebView2 Runtime. Для Setup установите Inno Setup 7 в стандартную папку. Можно распаковать ZIP исходников с GitHub. Тогда откройте PowerShell в папке с app и пропустите первые две строки.
 
 ```powershell
-git clone --branch low-latency https://github.com/Stasik-vibekodok/aether-boog75.git public-docs
+git clone https://github.com/Stasik-vibekodok/aether-boog75.git public-docs
 Set-Location public-docs
 py -3.12 --version
 node --version
@@ -51,11 +51,11 @@ $env:PYTHONUTF8 = '1'
 cmd /c ".\app\BUILD-BOOG75-INSTALLER.bat <nul"
 ```
 
-Команда повторяет полную сборку и компилирует `app/BOOG75-INSTALLER.iss`. Перенаправление ввода пропускает финальную паузу. Проверьте наличие `release/AetherHE-BOOG75-2.19.0-R140-Experimental-Setup-RU-EN.exe`. Только для переносимой версии достаточно шага 3. Архивируйте всю папку вместе с _internal и уведомлениями. Выберите свободное имя ZIP.
+Команда повторяет полную сборку и компилирует `app/BOOG75-INSTALLER.iss`. Перенаправление ввода пропускает финальную паузу. Проверьте наличие `release/AetherHE-BOOG75-2.19.1-Universal-Setup-RU-EN.exe`. Только для переносимой версии достаточно шага 3. Архивируйте всю папку вместе с _internal и уведомлениями. Выберите свободное имя ZIP.
 
 ```powershell
-Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.0-R140-Experimental-Portable.zip
-Get-FileHash .\release\AetherHE-BOOG75-2.19.0-R140-Experimental* -Algorithm SHA256
+Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.1-Universal-Portable.zip
+Get-FileHash .\release\AetherHE-BOOG75-2.19.1-Universal* -Algorithm SHA256
 ```
 
 ## 5. Следующий релиз

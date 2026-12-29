@@ -1,6 +1,6 @@
 ; Separate per-user installer for the BOOG75 adaptation. Inno Setup 6 or 7.
-#define AppName "Aether HE BOOG75 R140-Experimental"
-#define AppVersion "2.19.0-r140.1"
+#define AppName "Aether HE BOOG75"
+#define AppVersion "2.19.1"
 #define ExeName "AetherHE-BOOG75.exe"
 [Setup]
 AppId={{198F6D55-F067-4F7D-9DAB-76FE8D0CF672}
@@ -18,7 +18,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\release
-OutputBaseFilename=AetherHE-BOOG75-2.19.0-R140-Experimental-Setup-RU-EN
+OutputBaseFilename=AetherHE-BOOG75-2.19.1-Universal-Setup-RU-EN
 SetupIconFile=ui\assets\logo.ico
 UninstallDisplayIcon={app}\AetherHE-BOOG75.ico
 Compression=lzma2/max
@@ -27,11 +27,11 @@ WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
 LicenseFile=LICENSE
-VersionInfoVersion=2.19.0.1
+VersionInfoVersion=2.19.1.0
 
 [Languages]
-Name: "english"; MessagesFile: "compiler:Default.isl"; InfoBeforeFile: "R140-en.txt"
-Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"; InfoBeforeFile: "R140-ru.txt"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -45,7 +45,7 @@ Source: "THIRD_PARTY_NOTICES.md"; DestDir: "{app}\legal"; Flags: ignoreversion
 Source: "AI_DISCLOSURE.md"; DestDir: "{app}\legal"; Flags: ignoreversion
 Source: "PRIVACY.md"; DestDir: "{app}\legal"; Flags: ignoreversion
 Source: "BOOG75-MIT-LICENSE.txt"; DestDir: "{app}\legal"; Flags: ignoreversion
-Source: "BOOG75-RELEASE-2.19.0-r140.1.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "BOOG75-RELEASE-2.19.1.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "BOOG75-CHANGELOG.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
@@ -58,7 +58,7 @@ Name: "{userdesktop}\{#AppName}"; Filename: "{app}\{#ExeName}"; WorkingDir: "{ap
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "AetherHE-BOOG75"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
-Filename: "{app}\{#ExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\{#ExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 ; Do not delete profile/backups or WebView preferences on uninstall.
 ; No firmware writes, driver installs  or elevated actions.

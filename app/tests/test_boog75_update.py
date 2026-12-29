@@ -319,7 +319,32 @@ def test_r139_manual_and_reported(tmp_path):
     fw.say('R138')
     fw.ask = True
     fw.heard(139)
-    assert not fw.ask and F.Firmware(path).name == 'R139'
+    assert not fw.ask and F.Firmware(path).name == 'R139 / R140'
+
+
+@pytest.mark.parametrize('version', ['R139', 'R140'])
+def test_shared_reply_preserves_user_choice_until_update(tmp_path, version):
+    path = tmp_path / 'firmware.json'
+    fw = F.Firmware(path)
+    fw.heard(139)
+    fw.say(version)
+    fw = F.Firmware(path)
+    fw.heard(139)
+    assert fw.name == version
+    fw.updated()
+    fw.heard(139)
+    assert fw.name == F.SHARED
+    fw.heard(138)
+    assert fw.name == 'R138'
+
+
+def test_legacy_auto_label_and_checked_file_are_not_proof(tmp_path):
+    path = tmp_path / 'firmware.json'
+    path.write_text('{"name":"R139","picked":"R140"}')
+    fw = F.Firmware(path)
+    fw.heard(139)
+    assert fw.name == F.SHARED
+    assert {'R139', 'R140', F.SHARED} <= set(fw.status()['names'])
 
 
 def test_the_known_files_are_those_of_the_safety_document():

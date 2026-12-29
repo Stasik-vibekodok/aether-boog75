@@ -1,6 +1,6 @@
 [Русский](DECISIONS.ru.md)
 
-# Decisions still in force · 2.19.0-r140.1
+# Decisions still in force · 2.19.1
 
 > Keep reply 139 for CAL1. Identify the R140 file by SHA-256 because the device response is ambiguous. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
 
@@ -23,3 +23,5 @@ All rows are active. Evidence names refer to offline suites in [testing](TESTING
 | Clean checkout | Embed fonts from fonts/ by placeholder name in head_inner.html. The legacy index.html manifest is unnecessary. Generated HTML is output only. | A missing bundle breaks compilation and stale outputs can hide missing sources | ui_build |
 | Startup isolation | Profile variables cannot isolate the Windows registry. Substitute winreg only in the tray module during tests and preserve API error handling. | Real startup settings can affect lighting and profile tests or be changed by them | isolation, light, whole_profile |
 | Public checkout without images | Check reference digests separately from synthetic input through the API. Scope the temporary catalogue copy to the test. Retain local image checks. | Mocking SHA-256 or the API response would hide recognition and selection errors | update, test_a_chosen_file |
+
+Both builders work offline with the original V30 file. Neither flashes the keyboard. Both firmwares report 139, so Aether shows “R139 / R140”. You can specify the installed version manually. Aether identifies HEX files by SHA-256.

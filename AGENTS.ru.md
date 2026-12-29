@@ -1,7 +1,7 @@
 [English](AGENTS.md)
 
-# Aether HE BOOG75 · 2.19.0-r140.1 · R140
-Конфигуратор BOOG75 HE на 81 клавишу для Windows x64. Экспериментальная ветка low-latency. По умолчанию работайте автономно.
+# Aether HE BOOG75 · 2.19.1 · R139 / R140
+Конфигуратор BOOG75 HE на 81 клавишу для Windows x64. Стабильный релиз. По умолчанию работайте автономно.
 
 1. Сначала прочитайте [правила безопасности](docs/SAFETY.ru.md). Найдите задачу в [карте изменений](docs/CHANGES.ru.md), проследите путь в [архитектуре](docs/ARCHITECTURE.ru.md) и перед упрощением проверьте [решения](docs/DECISIONS.ru.md).
 2. Проследите одну функцию от React `Boog75Preview` в `app/ui/runtime_src/src/app.jsx` через WebView2/pywebview до Python `Boog75Api` в `app/boog75_web.py`. Доступ к HID должен идти через ограниченный путь `app/drivers/boog75.py`. Экраны Aula и версия исходного проекта могут ввести в заблуждение.

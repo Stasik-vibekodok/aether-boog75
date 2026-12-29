@@ -36,7 +36,7 @@ from boog75_light import LightService, LayerArt, DEPTH, REACTIVE, background, ca
 import boog75_tray
 from boog75_sight import Sight
 
-VERSION = '2.19.0-r140.1'
+VERSION = '2.19.1'
 log = logging.getLogger('aether.boog75')
 
 ROOT = Path(__file__).resolve().parent
@@ -1034,7 +1034,7 @@ def main():
                 assert icon._icon_handle
             finally:
                 icon._release_icon()
-        print('BOOG75 2.19.0-r140.1 package self-test passed (no hardware accessed).')
+        print('BOOG75 2.19.1 package self-test passed (no hardware accessed).')
         return
     _start_log()
     import webview
