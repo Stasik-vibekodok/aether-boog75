@@ -1,6 +1,6 @@
 /* Live depth of all keys. Reads only while this screen is open and visible. */
 (() => {
-const {useState,useRef,useEffect}=React;
+const {useState,useEffect}=React;
 const problems={
  offline:['Keyboard not found. Waiting for it to be connected.','Клавиатура не найдена. Жду подключения.'],
  firmware:['This keyboard did not confirm firmware R104 or newer, so its depth cannot be read.','Клавиатура не подтвердила прошивку R104 или новее, поэтому глубину прочитать нельзя.'],
@@ -20,28 +20,33 @@ function Boog75LastPress({last,mark,name,lang}) {
  return <p className="text-sm mt-3" data-testid="last-press" style={pressStyle}>{tx(known?['Last press: ','Последнее срабатывание: ']:['Quick tap: ','Короткое нажатие: '])}<b>{name(last.key)}</b>{known?<>, {last.low==null?tx(['no deeper than ','не глубже ']):<>{tx(['between ','между '])}<b>{mm(last.low/10)}</b>{tx([' and ',' и '])}</>}<b>{mm(last.high/10)}</b>{tx([' mm',' мм'])}</>:tx([', depth unavailable.',', глубина не измерена.'])}{Number.isFinite(set)&&<span className="block">{tx(['First press point: ','Порог первого нажатия: '])}<b>{mm(set)}{tx([' mm',' мм'])}</b></span>}</p>;
 }
 window.AetherBoog75LastPress=Boog75LastPress;window.AetherBoog75On=GREEN;
-function Boog75Depth({buttonClass,cardClass,lang,mark,note}) {
+function Boog75Depth({buttonClass,cardClass,lang,mark,note,paused}) {
  const layout=window.AetherBoog75PreviewLayout,tx=p=>p[lang==='ru'?1:0];
  const [depths,setDepths]=useState(null),[most,setMost]=useState(()=>Array(81).fill(0)),[problem,setProblem]=useState(null),[acts,setActs]=useState({on:[],last:null,keys:true});
- const api=typeof window.pywebview?.api?.key_depth==='function',alive=useRef(true);
+ const api=typeof window.pywebview?.api?.key_depth==='function';
  const mm=v=>(v/10).toFixed(1).replace('.',lang==='ru'?',':'.');
  useEffect(()=>{
-  if(!api)return;alive.current=true;let timer=0;
+  if(paused){setDepths(null);setActs({on:[],last:null,keys:true});setProblem(null);return;}
+  if(!api)return;let alive=true,timer=0;
   const poll=async()=>{
    let wait=75;
    if(document.hidden)wait=500;
    else try{
     const r=await window.pywebview.api.key_depth();
-    if(!alive.current)return;
+    if(!alive)return;
     if(r?.ok){
      setProblem(null);if(r.on)setActs(old=>old.keys!==r.keys||old.last?.n!==r.last?.n||old.on.join()!==r.on.join()?{on:r.on,last:r.last,keys:r.keys}:old);setDepths(old=>old&&old.every((v,i)=>v===r.depths[i])?old:r.depths);
      setMost(old=>r.depths.some((v,i)=>v>old[i])?old.map((v,i)=>Math.max(v,r.depths[i])):old);
     }else{setDepths(null);setActs(old=>({...old,on:[]}));setProblem(problems[r?.kind]?r.kind:'link');if(r?.kind!=='stale')wait=1000;}
-   }catch(e){wait=1000;}
-   if(alive.current)timer=setTimeout(poll,wait);
+   }catch{
+    if(!alive)return;
+    setDepths(null);setActs({on:[],last:null,keys:true});setProblem('stale');wait=1000;
+   }
+   if(alive)timer=setTimeout(poll,wait);
   };
-  poll();return()=>{alive.current=false;clearTimeout(timer);};
- },[api]);
+  poll();return()=>{alive=false;clearTimeout(timer);};
+ },[api,paused]);
+ if(paused)return <section className={cardClass}><h1 className="font-title">{tx(['Key depth','Глубина нажатия'])}</h1><p role="status" data-testid="depth-state">{tx(['Connect to resume depth readings.','Подключите клавиатуру, чтобы возобновить чтение глубины.'])}</p></section>;
  return <>
  <div><h1 className="font-title">{tx(['Key depth','Глубина нажатия'])}</h1><p className="text-sm text-[var(--text-dim)]">{tx(['How deep each key is pressed right now, in millimetres. The small number is the deepest press since reset.','Как глубоко нажата каждая клавиша прямо сейчас, в миллиметрах. Мелкое число: самое глубокое нажатие после сброса.'])}</p></div>
  {!api?<section className={cardClass}><p>{tx(['Available in the desktop app only.','Доступно только в программе для Windows.'])}</p></section>:<section className={cardClass}>
@@ -53,7 +58,7 @@ function Boog75Depth({buttonClass,cardClass,lang,mark,note}) {
    <div style={{position:'absolute',left:0,right:0,top:0,height:`${v/40*100}%`,background:on?GREEN:'color-mix(in srgb, var(--accent) 45%, #15181a)'}}/>
    {Number.isFinite(m)&&<div data-testid={'mark-'+i} style={{position:'absolute',left:0,right:0,top:`${m/4*100}%`,borderTop:'1px solid rgba(255,255,255,.55)'}}/>}
    {on&&<span aria-hidden="true" style={{position:'absolute',right:3,top:3,width:7,height:7,borderRadius:7,background:'#fff'}}/>}
-   <div className="flex flex-col items-center justify-center" style={{position:'absolute',inset:0}}><span className="a2-key-foot">{window.AetherBoog75Key.name(k)}</span><b className="a2-key-name">{mm(v)}</b><span className="a2-key-foot">{mm(most[i])}</span></div></div>})}</window.AetherBoog75Case>
+   <div className="flex flex-col items-center justify-center" style={{position:'absolute',inset:0}}><span className="a2-key-foot">{window.AetherBoog75Key.name(k)}</span><b className="a2-key-name">{depths?mm(v):'—'}</b><span className="a2-key-foot">{mm(most[i])}</span></div></div>})}</window.AetherBoog75Case>
   <p className="text-sm mt-3">{tx(['A green key with a dot has acted and is on. Another colour: it is only moving. The thin line is the set first press point.','Зелёная клавиша с точкой сработала и нажата. Другой цвет: клавиша только движется. Тонкая черта: заданная глубина первого нажатия.'])}</p>
   <p className="text-xs opacity-75 mt-2">{tx(['The step is about 0.1 mm, up to 13 readings per second. While this screen is open, Aether asks the keyboard for depth. The press itself is reported by the keyboard, so green is its own decision and not a guess from the depth. Fn never reports a press. Nothing is saved or sent anywhere. At a press the depth is read at once, but a quick key has already gone deeper by then: press slowly to see the exact point.','Шаг около 0,1 мм, до 13 замеров в секунду. Пока открыт этот экран, Aether спрашивает у клавиатуры глубину. О срабатывании сообщает сама клавиатура, поэтому зелёный цвет это её решение, а не расчёт по глубине. Fn о нажатии не сообщает. Ничего никуда не записывается и не отправляется. При нажатии глубина читается сразу, но быстрая клавиша к этому времени уже ушла глубже: чтобы увидеть точное место, нажимайте медленно.'])}</p>
  </section>}

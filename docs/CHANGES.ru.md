@@ -15,14 +15,20 @@
 | Новый эффект | shows, light (Python + JSX) | добавить имя, период, значения, предпросмотр и переводы | shows, light · 81 цвет, стык цикла |
 | Существующий эффект | light.render, shows, stock | Prefs, LayerArt, screen | from_base, press_light · сохранить ID и частоту |
 | Настройка ПК | web, служба настройки, src/app.jsx | profile_pc, начальные значения и проверка | whole_profile · старый и повреждённый JSON |
-| Rapid Trigger | distances, points, fine, crt | web.apply, apv1_codec.py, drivers/boog75.py | trigger_modes, rt_toggle, points · разделить RAM и постоянную запись |
+| Повтор после обновления | app.jsx, Boog75Preview | update.state, update.times, call | update_retry · устаревший таймер и штатное подключение |
+| Пауза чтения глубины | app.jsx, boog75-depth.jsx | web.disconnect, light.step_aside, light.come_back | depth_disconnect · оба экрана и отложенное нажатие |
+| Сброс цвета слоя | light.default_paint, LightService.status | boog75-light.jsx, Prefs | restore_safety · проверить отложенное сохранение и цвет от основы на обоих языках |
+| Локальные копии и метка версии | distances, firmware, web | retry_local_save, app.jsx, boog75-firmware.jsx | audit_08_10 · отказ диска и отсутствие номера |
+| Глубина, ввод порогов и отчёты | app.jsx, boog75-depth.jsx | drivers/boog75.raw_mm, usb.shareable, web | audit_11_13 · потеря ответа, запятая и пути |
+| Rapid Trigger | distances, points, fine, crt | web.apply, apv1_codec.py, drivers/boog75.py | trigger_modes, rt_toggle, points, apply_outcome · разделить RAM и постоянную запись |
 | Макросы | macros (Python + JSX) | keys, bindings, codes, profile_pc | macros · дубли меток и случайный запуск |
-| Калибровка | calibration, web.calibration, src/app.jsx, board | points, apv1_codec.py | calibration · старые отсчёты, переподключение, чужая версия |
+| Калибровка | calibration, web.calibration, src/app.jsx, board | points, apv1_codec.py | calibration, audit_08_10 · старые отсчёты, переподключение, чужая версия |
 | Перевод | src/app.jsx → BOOG75_RU, boog75Status | tx компонента, tray, BOOG75-INSTALLER.iss | сверить RU/EN, динамические ошибки и запасной текст |
+| Адаптеры Windows в тестах | tests/conftest.py до сбора тестов | tests/test_boog75_isolation.py | update, language, light · только искусственные данные |
 | Автозапуск Windows | tray, web.light_autostart | tests/conftest.py, offline_autostart | isolation, light, frozen · не трогать реестр пользователя |
 | Иконка | ui/assets/logo.ico, ui/assets/logo.png | tray, web, BUILD-BOOG75-EXE.bat, BOOG75-INSTALLER.iss | frozen + самотест EXE · ярлыки и трей |
 | Распознавание прошивки | firmware (Python + JSX), update | ../docs/SAFETY.md, tests/test_boog75_update.py, web, drivers/boog75.py | update, safety · при неизвестном файле остановиться даже при простом предупреждении, функции подтверждать отдельно |
 | Установщик | BOOG75-INSTALLER.iss | BUILD-BOOG75-INSTALLER.bat, описание версии | компиляция · сохранить AppId, пути и настройки |
 | Fn, Remap | remap, layers, codes | web.layers_write, drivers/boog75.py | layers, remap · неопределённость при потере ответа |
-| Полный профиль | profiles, full_profiles, profile_pc | bindings, web.apply_full_profile | whole_profile, resync · частичное применение и откат |
+| Полный профиль | profiles, full_profiles, profile_pc | bindings, macros.plan, web.apply_full_profile | whole_profile, profile_confirmation, resync · частичное применение и откат |
 | Ответ 139 и ручной выбор | firmware.Firmware.heard, boog75-firmware.jsx | web._heard, firmware.json | update · проверка файла не подтверждает установку |

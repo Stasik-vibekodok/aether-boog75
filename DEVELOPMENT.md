@@ -45,6 +45,8 @@ $env:PYTHONUTF8 = '1'
 
 The full Windows run uses Node.js 20 and Python 3.12. No firmware images are required. Offline tests require neither administrator rights nor access to the Windows startup key. See [expected results](docs/TESTING.md). Do not substitute a bare pytest invocation or START-BOOG75.bat.
 
+The suite simulates Windows device lists, keyboard listening and language changes. See the [isolation checks](docs/TESTING.md) before adding a system adapter.
+
 ## 4. Installer and portable folder
 
 ```powershell

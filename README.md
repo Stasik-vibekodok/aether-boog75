@@ -122,7 +122,7 @@ R140 is experimental. I finished this project out of curiosity to see how far I 
 **We recommend calibrating the keys after installing R139 or R140**, especially after replacing switches. Travel varies even between boards of the same revision. Start with frequently used keys.
 
 1. Open **Settings → Calibration**. Selecting a firmware name does not install it. Both firmwares report 139.
-2. Close other apps and disable macros. Windows still receives key presses. Select a key with the mouse, release all keys and press fully twice, holding until prompted each time. Retry if the measurements disagree. F11, Print, Win, both Alt keys and Fn are skipped.
+2. Close other apps and disable macros. Windows still receives key presses. Select a key with the mouse, release all keys and press fully twice, holding until prompted each time. Retry if the measurements disagree. F11, Print, Win, both Alt keys and Fn are skipped. Leaving the window cancels the current measurement. Select the key again to restart.
 3. Click **Save and apply**. To restore on reconnect, enable that option before saving. Values live on the PC and in keyboard RAM. Use one board per PC profile. **Reset** restores the original values.
 4. Start at **0.3–0.5 mm**. Test each key and its neighbours before lowering the threshold gradually. If measurements disagree, release the key fully between attempts.
 
@@ -132,9 +132,18 @@ The wizard estimates travel and keeps the common sensor curve. False activations
 
 **PC lighting effects require R139 or R140 and Aether running.** You can minimize the window to the tray. Exiting Aether leaves steady white lighting.
 
+- If the first read after a firmware update fails, Aether retries once after three seconds. Manually connecting or disconnecting cancels that retry.
+- If a trigger write is unconfirmed, some keys may already have new values. Use **Connect / Read** to check the thresholds. Reading leaves Write Lock in place.
+- If the thresholds or firmware label could not be saved, check disk space and choose **Retry saving** before exiting Aether. This only updates local files.
+- Without a firmware reply or manual selection, new snapshots and typing statistics show **Unknown**. Existing records keep their labels.
+- Press and Release accept **0.7** and **0,7** in steps of 0.1 mm. These fields reject 0.15 mm without rounding.
+- A dash means there is no current depth reading. The depth screen retains the deepest measurement.
+- Diagnostics shows the local USB log path separately from the JSON. Review the report before sharing.
+- **Disconnect** pauses both **Key depth** and **Live depth**. Use **Connect / Read** to resume readings.
+- In **Lighting**, choose a base or effect and click **Reset** to restore its default palette, colour source, brightness and effect parameters. Other layers keep their settings.
 - In **Lighting → Keyboard memory**, select **Left-right wave** and apply. If Fn changes this mode, select it again. Fn + ↑/↓ controls hardware brightness down to zero. Windows cannot see Fn alone, so it triggers no press effect.
 - **0.1 mm actuation.** The stock BOOG75 HE configurator locked out the 0.1 mm first press point. Aether with R139 or R140 unlocks it for every key except Fn. Accidental presses are more likely at this setting.
-- Press, Release, Remap, Fn layers, DKS, Mod Tap and SOCD run on the keyboard. Custom first press points (80 keys, excluding Fn), Fine tuning and disabled Continuous RT survive until power loss. After reconnect, first press follows Press and Continuous RT is on until Aether reapplies your settings. Full profiles and disabled Advanced Keys assignments live on the PC.
+- Press, Release, Remap, Fn layers, DKS, Mod Tap and SOCD run on the keyboard. Custom first press points (80 keys, excluding Fn), Fine tuning and disabled Continuous RT survive until power loss. After reconnect, first press follows Press and Continuous RT is on until Aether reapplies your settings. Full profiles and disabled Advanced Keys assignments live on the PC. If a macro to be added changes after preview, review the profile again before confirming.
 - Advanced Keys supports DKS, Mod Tap, Toggle Key, SOCD and Rappy Snappy on all 80 non-Fn keys. If you changed a key in Remap, restore its original action first.
 - The PC plays up to 11 macro triggers using F14–F24. Without Aether those key codes go to Windows. Normal privileges cannot send macro input to elevated windows. Anti-cheat may ban macro use. Check game and tournament rules for SOCD and Rappy Snappy too.
 - Audio and app actions from DKS or Mod Tap need Aether's macro workaround. Remap handles them directly. Use a click macro for mouse actions in DKS or Mod Tap.

@@ -2,7 +2,7 @@
 (() => {
 const {useState,useEffect}=React;
 const say=lang=>(en,ru)=>lang==='ru'?ru:en;
-const nameOf=(n,tx)=>n==='other'?tx('another one, or I do not know','другая или не знаю'):n;
+const nameOf=(n,tx)=>n==='unknown'?tx('Unknown','Не определена'):n==='other'?tx('another one, or I do not know','другая или не знаю'):n;
 const when=(at,lang)=>at?new Date(at).toLocaleString(lang==='ru'?'ru-RU':'en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 const warn={color:'#ff8d84'};
 
@@ -43,9 +43,9 @@ function Boog75FirmwareQuestion({lang,firmware,busy,onSave}) {
   useEffect(()=>setPick(firmware.guess),[firmware.guess]);
   return <section role="alert" className="a2-card" data-testid="firmware-question" style={{borderColor:'#d99a2b'}}><h2>{tx('Which firmware is on the keyboard now?','Какая прошивка сейчас в клавиатуре?')}</h2>
     <p className="text-sm mt-1">{tx('Aether has not received the firmware number yet. Select the installed version. This only saves its name.','Aether пока не получил номер прошивки. Выберите установленную версию. Сохранение названия не меняет прошивку.')}</p>
-    <div className="flex flex-wrap items-center gap-2 mt-3"><select className="p-2" aria-label={tx('Firmware on the keyboard','Прошивка в клавиатуре')} value={pick} disabled={busy} onChange={e=>setPick(e.target.value)}>{firmware.names.map(n=><option key={n} value={n}>{nameOf(n,tx)}</option>)}</select>
-      <button type="button" className="a2-btn go" disabled={busy} onClick={()=>onSave(pick,true)}>{tx('Save and show what has changed','Сохранить и показать, что изменилось')}</button>
-      <button type="button" className="a2-btn" disabled={busy} onClick={()=>onSave(pick,false)}>{tx('Only save','Только сохранить')}</button></div></section>;
+    <div className="flex flex-wrap items-center gap-2 mt-3"><select className="p-2" aria-label={tx('Firmware on the keyboard','Прошивка в клавиатуре')} value={pick} disabled={busy} onChange={e=>setPick(e.target.value)}>{pick==='unknown'&&<option disabled value="unknown">{nameOf('unknown',tx)}</option>}{firmware.names.map(n=><option key={n} value={n}>{nameOf(n,tx)}</option>)}</select>
+      <button type="button" className="a2-btn go" disabled={busy||pick==='unknown'} onClick={()=>onSave(pick,true)}>{tx('Save and show what has changed','Сохранить и показать, что изменилось')}</button>
+      <button type="button" className="a2-btn" disabled={busy||pick==='unknown'} onClick={()=>onSave(pick,false)}>{tx('Only save','Только сохранить')}</button></div></section>;
 }
 
 const kinds={mt:'Mod Tap',dks:'DKS',toggle:'Toggle Key',socd:'SOCD',rs:'Rappy Snappy'};
@@ -97,11 +97,17 @@ function Boog75Firmware({lang,busy,connected,update,firmware,name,status,work,co
     if(f.size>4000000){setError(tx('This file is too large for a firmware.','Файл слишком большой для прошивки.'));return;}
     const reader=new FileReader();reader.onerror=()=>setError(tx('The file cannot be read.','Файл не читается.'));
     reader.onload=()=>run(()=>work('update_file',f.name,String(reader.result).split(',')[1]||''),r=>setFile(r.file));reader.readAsDataURL(f);};
-  const [grade,text]=file?verdict(file,firmware?.name,tx):[],free=!update?.state;
+  const [grade,text]=file?verdict(file,firmware?.uncertain?null:firmware?.name,tx):[],free=!update?.state;
   return <><div className="a2-head"><h1>{tx('Firmware update','Подготовка к прошивке')}</h1></div>
     <section className={cardClass}><p className="text-sm mb-2"><b>{tx('Only for installing a new firmware, the program inside the keyboard. In everyday use nothing here is needed.','Нужно, только когда вы ставите новую прошивку, то есть программу внутри клавиатуры. В обычной работе здесь ничего нажимать не надо.')}</b></p><p className="text-sm">{tx('Aether installs nothing by itself. It saves your settings, checks the file, steps aside while your firmware program works, and then shows what has changed.','Сам Aether ничего не прошивает. Он сохраняет настройки, проверяет файл, не мешает программе прошивки и потом показывает, что изменилось.')}</p>
       <p className="mt-2 text-sm">{tx('Both R139 and R140 report 139. Choose the version manually only if you know which one is installed. Checking a file does not change the keyboard.','R139 и R140 сообщают один и тот же номер 139. Укажите версию вручную, только если точно знаете, какая установлена. Проверка файла не меняет прошивку клавиатуры.')}</p>
-      <div className="flex flex-wrap items-center gap-2 mt-3"><label className="text-sm flex flex-wrap items-center gap-2">{tx('Firmware on the keyboard, in your words:','Прошивка в клавиатуре, с ваших слов:')} <select className="p-2" data-testid="firmware-name" disabled={busy||!firmware} value={pick} onChange={e=>{setPick(e.target.value);run(()=>work('firmware_say',e.target.value));}}>{(firmware?.names||[]).map(n=><option key={n} value={n}>{nameOf(n,tx)}</option>)}</select></label></div></section>
+      {firmware&&<p className="mt-2 text-sm" data-testid="firmware-source">{firmware.uncertain?
+        tx('The saved label may belong to a different keyboard. Until you confirm it, new snapshots and typing statistics use Unknown.','Сохранённая метка может относиться к другой клавиатуре. До подтверждения в новых снимках и статистике версия будет отмечена как неопределённая.'):
+        firmware.source==='device'?tx('Version reported by the keyboard.','Номер получен от клавиатуры.'):
+        firmware.source==='manual'?tx('Version selected manually.','Версия указана вручную.'):
+        tx('No firmware number received.','Номер прошивки не получен.')}</p>}
+      {firmware?.uncertain&&<button className={buttonClass+' mt-2'} disabled={busy} onClick={()=>run(()=>work('firmware_say',firmware.name))}>{tx('Confirm saved label','Подтвердить сохранённую метку')}</button>}
+      <div className="flex flex-wrap items-center gap-2 mt-3"><label className="text-sm flex flex-wrap items-center gap-2">{tx('Firmware on the keyboard, in your words:','Прошивка в клавиатуре, с ваших слов:')} <select className="p-2" data-testid="firmware-name" disabled={busy||!firmware} value={pick} onChange={e=>{setPick(e.target.value);run(()=>work('firmware_say',e.target.value));}}>{pick==='unknown'&&<option disabled value="unknown">{nameOf('unknown',tx)}</option>}{(firmware?.names||[]).map(n=><option key={n} value={n}>{nameOf(n,tx)}</option>)}</select></label></div></section>
     {error&&<p role="alert" className="text-sm text-amber-400" data-testid="update-error">{error}</p>}
     <div className="a2-cards two">
       <section className={cardClass} data-testid="snapshot-card"><h2>{tx('1. Snapshot of the settings','1. Снимок настроек')}</h2><p className="text-sm mt-1">{tx('Everything that can be read from the keyboard, and what only this PC knows. It stays on this PC. The button of step 3 takes a fresh one as well.','Всё, что можно прочитать из клавиатуры, и то, что знает только этот компьютер. Снимок хранится здесь же. Кнопка шага 3 тоже делает свежий снимок.')}</p>

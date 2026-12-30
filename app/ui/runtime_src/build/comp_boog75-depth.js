@@ -2,7 +2,6 @@
 (() => {
   const {
     useState,
-    useRef,
     useEffect
   } = React;
   const problems = {
@@ -51,7 +50,8 @@
     cardClass,
     lang,
     mark,
-    note
+    note,
+    paused
   }) {
     const layout = window.AetherBoog75PreviewLayout,
       tx = p => p[lang === 'ru' ? 1 : 0];
@@ -63,18 +63,27 @@
         last: null,
         keys: true
       });
-    const api = typeof window.pywebview?.api?.key_depth === 'function',
-      alive = useRef(true);
+    const api = typeof window.pywebview?.api?.key_depth === 'function';
     const mm = v => (v / 10).toFixed(1).replace('.', lang === 'ru' ? ',' : '.');
     useEffect(() => {
+      if (paused) {
+        setDepths(null);
+        setActs({
+          on: [],
+          last: null,
+          keys: true
+        });
+        setProblem(null);
+        return;
+      }
       if (!api) return;
-      alive.current = true;
-      let timer = 0;
+      let alive = true,
+        timer = 0;
       const poll = async () => {
         let wait = 75;
         if (document.hidden) wait = 500;else try {
           const r = await window.pywebview.api.key_depth();
-          if (!alive.current) return;
+          if (!alive) return;
           if (r?.ok) {
             setProblem(null);
             if (r.on) setActs(old => old.keys !== r.keys || old.last?.n !== r.last?.n || old.on.join() !== r.on.join() ? {
@@ -93,17 +102,33 @@
             setProblem(problems[r?.kind] ? r.kind : 'link');
             if (r?.kind !== 'stale') wait = 1000;
           }
-        } catch (e) {
+        } catch {
+          if (!alive) return;
+          setDepths(null);
+          setActs({
+            on: [],
+            last: null,
+            keys: true
+          });
+          setProblem('stale');
           wait = 1000;
         }
-        if (alive.current) timer = setTimeout(poll, wait);
+        if (alive) timer = setTimeout(poll, wait);
       };
       poll();
       return () => {
-        alive.current = false;
+        alive = false;
         clearTimeout(timer);
       };
-    }, [api]);
+    }, [api, paused]);
+    if (paused) return /*#__PURE__*/React.createElement("section", {
+      className: cardClass
+    }, /*#__PURE__*/React.createElement("h1", {
+      className: "font-title"
+    }, tx(['Key depth', 'Глубина нажатия'])), /*#__PURE__*/React.createElement("p", {
+      role: "status",
+      "data-testid": "depth-state"
+    }, tx(['Connect to resume depth readings.', 'Подключите клавиатуру, чтобы возобновить чтение глубины.'])));
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", null, /*#__PURE__*/React.createElement("h1", {
       className: "font-title"
     }, tx(['Key depth', 'Глубина нажатия'])), /*#__PURE__*/React.createElement("p", {
@@ -194,7 +219,7 @@
         className: "a2-key-foot"
       }, window.AetherBoog75Key.name(k)), /*#__PURE__*/React.createElement("b", {
         className: "a2-key-name"
-      }, mm(v)), /*#__PURE__*/React.createElement("span", {
+      }, depths ? mm(v) : '—'), /*#__PURE__*/React.createElement("span", {
         className: "a2-key-foot"
       }, mm(most[i]))));
     })), /*#__PURE__*/React.createElement("p", {

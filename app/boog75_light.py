@@ -2094,6 +2094,7 @@ class LightService:
         self._depths, self._asked = None, 0.0
         self._depth_faults = self._missed = 0
         self._watch_until = -math.inf       # the depth screen is open
+        self._depth_paused = False          # only an explicit disconnect suspends discovery
         self._reader, self._read_at = None, -math.inf   # its own session while no effect runs
         self._reader_link = None            # the connection it has identified
         self._read_error = None
@@ -2155,10 +2156,18 @@ class LightService:
 
     def step_aside(self):
         """“Disconnect”: no light until “Connect / Read”, and then again as it was. Before 2.15.0 it stayed off for good (the owner, 26.12.2026)."""
+        with self.gate:
+            self._depth_paused = True
+            self._watch_until = self._read_at = -math.inf
+            self._reader = self._reader_link = self._read_error = self._depths = None
+            self._read_bad = 0
+            self._hit.clear()
+            self._listen(False, 'screen')
         on = self.prefs.data['enabled'] or self._aside
         self.set(enabled=False); self._aside = on
 
     def come_back(self):
+        self._depth_paused = False
         if self._aside: self.set(enabled=True)
 
     def shutdown(self):
@@ -2179,10 +2188,12 @@ class LightService:
         order = in_order(scenes)
         given = {k: g for k in order if (g := from_base(k, order, art))}
         every = *scenes, *lenders(order, art)               # with the bases that only give their colours: the window sets them up too
+        factory = default_paint()
         return dict(enabled=d['enabled'], scene=d['scene'], scenes=scenes, order=list(order), level=d['level'], lang=d['lang'],
                     speed=d['speed'], turn=round(SPECTRUM[d['speed']] * FRAME_S, 1),
                     rainbow=any(shows_colours(k, art) and k not in given for k in every),
                     paint=[dict(scene=k, fixed=k in FIXED, **d['paint'][k]) for k in every if k in PAINT], pace=d['pace'],
+                    usual_paint={k: factory[k] for k in every if k in factory},
                     tune={k: d['tune'][k] for k in every if k in TUNE}, usual={k: v for k, v in default_tune().items() if k in every}, paced=any(k in stock.MS for k in every),
                     reactive=any(k in REACTIVE for k in scenes), keys=self._keys_ok, mask=d['mask'],
                     gains={k: d['gains'].get(k, 100) for k in (*scenes, 'paint')},
@@ -2210,6 +2221,8 @@ class LightService:
         keeps asking. A running effect reads it between its frames. Without one this
         method asks itself. Raises LightError or OSError if the keyboard cannot tell.
         """
+        if self._depth_paused:
+            raise LightError('offline')
         now = self.clock()
         if now >= self._watch_until:
             self._depth_faults = 0
@@ -2219,6 +2232,8 @@ class LightService:
         self._screen_keys = self._listen(True, 'screen')
         if self.session is None and now - self._read_at >= FRAME_S:
             self._read_depth()
+        if self._depth_paused:
+            raise LightError('offline')
         if self.session is None and self._read_error:
             raise self._read_error
         if self._depth_faults >= self.DEPTH_MISSES:
@@ -2247,7 +2262,7 @@ class LightService:
             return
         try:
             with self.driver.transaction():
-                if self.session is not None and not (self._owed or self._quit) and self._depth_faults < self.DEPTH_MISSES:
+                if self.session is not None and not (self._owed or self._quit or self._depth_paused) and self._depth_faults < self.DEPTH_MISSES:
                     self._owed = 2
                     self._ask_depth()
         finally:
@@ -2270,7 +2285,8 @@ class LightService:
             return
         try:
             with self.driver.transaction():
-                if self.session is not None or self._quit or at_press and self._owed:
+                # A poll or a press may have been waiting for the gate during Disconnect.
+                if self._depth_paused or self.session is not None or self._quit or at_press and self._owed:
                     return
                 if at_press:
                     self._owed = 2
@@ -2417,6 +2433,9 @@ class LightService:
     def _listen(self, on, who='effect'):
         """Listen to keys only while an effect or the depth screen needs them. True unless Windows refuses."""
         with self._keys_lock:
+            if who == 'screen' and on and self._depth_paused:
+                self._watch_until = -math.inf
+                raise LightError('offline')
             on = on and not (self._quit and who != 'effect')
             if who == 'effect' and not (on and who in self._wanted):
                 self._presses.clear()               # the screen may have listened before, that was not for the effect

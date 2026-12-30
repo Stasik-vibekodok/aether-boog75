@@ -2,6 +2,7 @@
 import os
 import json
 import logging
+import re
 from decimal import Decimal, InvalidOperation
 import time
 from pathlib import Path
@@ -41,6 +42,10 @@ def is_reset(raw):
 
 def raw_mm(value, maximum=40):
     try:
+        if isinstance(value, str) and ',' in value:
+            if not re.fullmatch(r'[0-9],[0-9]', value):
+                raise ValueError()
+            value = value.replace(',', '.')
         v = Decimal(str(value)) * 10
         if not v.is_finite() or v != v.to_integral_value() or not 1 <= v <= maximum:
             raise ValueError()
@@ -111,6 +116,7 @@ class Boog75Driver(BoardDriver):
         self._before_command = None
         self.keymap_seen = None     # last map read for any reason; effects only look at it
         self.table_seen = None      # last table read for any reason, and the connection it came over
+        self.table_write_outcome = 'not_started'  # reset for each Apply under the API lock
         self._after_table = None    # set by boog75_distances: the tables before and after a confirmed write
         self._broken_table = None   # set by boog75_distances: the tables of a write that broke off and could not be taken back
         self._updates = None        # set by the program: boog75_update.Updates, says when the keyboard must be left alone
@@ -191,6 +197,8 @@ class Boog75Driver(BoardDriver):
             if p[2] in WRITE_COMMANDS: self._require_write_version()
             self.usb_trace.record('TX',p)
             try:
+                # A failed transport call can still have delivered the entire block.
+                if p[2] == 0x70: self.table_write_outcome = 'unknown'
                 if self.dev.write(p)!=65: raise IOError('Short HID write')
             except BaseException as exc:
                 self.usb_trace.proof=None
@@ -270,7 +278,10 @@ class Boog75Driver(BoardDriver):
                 self._lock_writes(restore)
                 if self._broken_table is not None: self._broken_table(original, changed)
                 raise IOError(f'Restore failed; Write Lock; backup: {backup}; {restore}') from exc
+            if self.table_write_outcome == 'unknown':
+                self.table_write_outcome = 'restored'
             raise IOError(f'Write failed; original restored; backup: {backup}') from exc
+        self.table_write_outcome = 'verified'
         if self._after_table is not None: self._after_table(original, changed)
         return backup
 

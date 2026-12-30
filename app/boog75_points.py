@@ -62,6 +62,10 @@ class Silent(IOError):
     """No reply: this firmware has no own points, or the packet was lost."""
 
 
+class _RestoreCancelled(Exception):
+    """The background job no longer owns this connection or these settings."""
+
+
 class Points:
     WAIT_S = .3
     CHUNK = 8               # keys between two chances for the light, whose lease is 0.5 s
@@ -81,19 +85,29 @@ class Points:
         self.live = None                    # what the keyboard holds, bits included, None if not read
         self.state = 'unknown'              # unknown, absent (other firmware), ready
         self.seen = None                    # the connection for which `live` is true
+        self._pending = False               # inspected this connection before its first restore
         self._edits = 0                     # changes from the window, see _sync
         self.paused = False                 # the person disconnected the keyboard in the window
         self._quit, self._thread = threading.Event(), None
         try:
             d = json.loads(self.path.read_text(encoding='utf-8'))
-            if len(d['values']) == KEYS and all(map(valid_point, d['values'])) and type(d['auto']) is bool:
-                self.saved, self.auto = d['values'], d['auto']
-                for k in d.get('half', []):
-                    if type(k) is int and 0 <= k < KEYS and self.saved[k] == 1:
-                        self.saved[k] = HALF
-                self.usual = sorted({k for k in d.get('usual', []) if type(k) is int and 0 <= k < KEYS and k != FN})
-                if 'fine' in d:
-                    self.fine = good_fine(d['fine'])
+            values, auto = d['values'], d['auto']
+            if type(values) is not list or len(values) != KEYS or not all(map(valid_point, values)) or type(auto) is not bool:
+                return
+            half = d.get('half', [])
+            if (type(half) is not list or len(half) > KEYS
+                    or any(type(k) is not int or not 0 <= k < KEYS or values[k] != 1 for k in half)
+                    or len(set(half)) != len(half)):
+                return
+            for k in half:
+                values[k] = HALF
+            fine = good_fine(d.get('fine', FINE))
+            raw = d.get('usual', [])
+            usual = sorted({k for k in raw if type(k) is int and 0 <= k < KEYS and k != FN}) if type(raw) is list else []
+            # Keep the legacy display of recoverable keys, but require explicit opt-in to send them.
+            if type(raw) is not list or len(usual) != len(raw):
+                auto = False
+            self.saved, self.auto, self.fine, self.usual = values, auto, fine, usual
         except (OSError, ValueError, KeyError, TypeError):
             pass
 
@@ -162,11 +176,13 @@ class Points:
             self._put(key, value)
         return value
 
-    def _probe(self, look=False):
+    def _probe(self, look=False, guard=None):
         """Is it the R1xx family, does it know own points, and the settings of R132? Other firmware gets no unknown command.
         The number of R138 is asked only if somebody wants to know it: R137 and older are silent to it, and waiting takes time."""
         try:
             with self.gate, self.driver.transaction():
+                if guard:
+                    guard()
                 if not self.streaming():    # a running effect has identified the keyboard already
                     s = LightSession(self.driver, clock=self.clock)
                     s.drain()
@@ -203,37 +219,47 @@ class Points:
                     pass
         return None
 
-    def _each(self, keys, work, share):
-        """`work(key)` for all keys. With `share` the light gets its turn after every few of them."""
+    def _each(self, keys, work, guard=None):
+        """`work(key)` for all keys. Background work checks its guard under the gate and yields to lighting between batches."""
         keys, out = list(keys), []
         for i in range(0, len(keys), self.CHUNK):
-            with self.gate if share else nullcontext(), self.driver.transaction():
+            with self.gate if guard else nullcontext(), self.driver.transaction():
+                if guard:
+                    guard()
                 out += [work(k) for k in keys[i:i + self.CHUNK]]
-            if share:
+            if guard:
                 time.sleep(.02)
         return out
 
-    def _sync(self, share=False, look=False):
-        """Read all 81 values; send the saved ones if the keyboard lost them."""
-        token, edits = self.driver._connection_token(), self._edits
-        if not self._probe(look):
-            self.state, self.live, self.seen, self.number = 'absent', None, token, None
+    def _can_restore(self):
+        return self.auto and (any(self.saved) or bool(self.usual) or any(f['on'] and f['keys'] for f in self.fine.values()))
+
+    def _sync(self, guard=None, look=False, restore=True):
+        """A read may populate the cache without consuming the next automatic restore."""
+        token = self.driver._connection_token()
+        if not self._probe(look, guard):
+            with self.gate:
+                if guard:
+                    guard()
+                self.state, self.live, self.seen, self.number = 'absent', None, token, None
+                self._pending = False
             return
-        live = self._each(range(KEYS), self._get, share)
-        if self.auto and not self.driver.rgb_write_fault:
-            self._bring(live, share)
+        live = self._each(range(KEYS), self._get, guard)
+        if restore and self._can_restore() and not self.driver.rgb_write_fault:
+            self._bring(live, guard)
         with self.gate:
-            if self._edits != edits:
-                return                      # the window changed points meanwhile, set knows better than this list
+            if guard:
+                guard()
+            self._pending = not restore and self._can_restore() and (self._pending or self.seen != token)
             self.state, self.live, self.seen = 'ready', live, token
 
-    def _bring(self, live, share):
+    def _bring(self, live, guard=None):
         """Send what is saved to the keys that hold something else. `live` follows."""
         if self.wide:
-            self._send_numbers(self.fine, share)
+            self._send_numbers(self.fine, guard)
         want = [encode(v, self._bits(k), bool(self.choice) and k in self.usual) for k, v in enumerate(self.saved)]
         lost = [k for k in range(KEYS) if live[k] != want[k]]
-        for k, v in zip(lost, self._each(lost, lambda k: self._put_saved(k, want[k]), share)):
+        for k, v in zip(lost, self._each(lost, lambda k: self._put_saved(k, want[k]), guard)):
             live[k] = v
         if lost:
             log.info('own points sent to %d keys', len(lost))
@@ -242,7 +268,7 @@ class Points:
         f = fine or self.fine
         return 0 if not self.wide else sum(bit for name, bit in (('adaptive', ADAPTIVE), ('bottom', BOTTOM)) if f[name]['on'] and key in f[name]['keys'])
 
-    def _send_numbers(self, fine, share):
+    def _send_numbers(self, fine, guard=None):
         """The common numbers go before the bits that make keys use them. Without such a key nothing is sent."""
         a, b = fine['adaptive'], fine['bottom']
         want = [*a['zones'], *(v for row in a['distances'] for v in row), b['depth']]
@@ -250,7 +276,7 @@ class Points:
             def one(k):
                 if self._get(k) != want[k - 81]:
                     self._put(k, want[k - 81])
-            self._each(NUMBERS, one, share)
+            self._each(NUMBERS, one, guard)
 
     # -- window, gate held by the caller
     def _eligible(self):
@@ -268,7 +294,7 @@ class Points:
         self.driver.connect()
         eligible = self._eligible()
         self.wide, self.choice = self.wide or None, self.choice or None      # the window looks again, a lost reply must not hide the settings
-        self._sync(look=True)
+        self._sync(look=True, restore=False)
         return self._result(eligible)
 
     def set(self, indices, value):
@@ -279,7 +305,7 @@ class Points:
         self.driver.ensure_write_unlocked()
         self.driver.connect()
         eligible = self._eligible()
-        if self.live is None or self.state != 'ready' or self.seen != self.driver._connection_token():
+        if self._pending or self.live is None or self.state != 'ready' or self.seen != self.driver._connection_token():
             self._sync()
         if self.state != 'ready':
             raise IOError('This firmware has no own points. Firmware R125 or newer is needed.')
@@ -296,7 +322,7 @@ class Points:
             return encode(value, bits, usual or point == HALF and bool(self.choice) and k in self.usual)
         new = {k: byte(k) for k in keys}
         try:
-            self._each(keys, lambda k: self._put(k, new[k]), False)
+            self._each(keys, lambda k: self._put(k, new[k]))
         except Silent:
             self.live = self.seen = None
             if value == 1:
@@ -320,7 +346,7 @@ class Points:
         self.driver.ensure_write_unlocked()
         self.driver.connect()
         eligible = self._eligible()
-        if self.live is None or self.state != 'ready' or self.seen != self.driver._connection_token():
+        if self._pending or self.live is None or self.state != 'ready' or self.seen != self.driver._connection_token():
             self._sync()
         if self.state != 'ready' or not self.wide:
             raise IOError('This setting needs firmware R134.')
@@ -330,9 +356,9 @@ class Points:
         # A key that stops using a setting leaves first, the common numbers change next, new keys come last.
         less = [encode(p, self._bits(k, fine) & b, u) for k, (p, b, u) in enumerate(now)]
         try:
-            self._each([k for k in range(KEYS) if less[k] != self.live[k]], lambda k: self._put(k, less[k]), False)
-            self._send_numbers(fine, False)
-            self._each([k for k in range(KEYS) if want[k] != less[k]], lambda k: self._put(k, want[k]), False)
+            self._each([k for k in range(KEYS) if less[k] != self.live[k]], lambda k: self._put(k, less[k]))
+            self._send_numbers(fine)
+            self._each([k for k in range(KEYS) if want[k] != less[k]], lambda k: self._put(k, want[k]))
         except Exception:
             self.live = self.seen = None
             raise
@@ -349,7 +375,7 @@ class Points:
         self.driver.ensure_write_unlocked()
         self.driver.connect()
         eligible = self._eligible()
-        if self.live is None or self.state != 'ready' or self.choice is None or self.seen != self.driver._connection_token():
+        if self._pending or self.live is None or self.state != 'ready' or self.choice is None or self.seen != self.driver._connection_token():
             self._sync(look=True)
         if self.state != 'ready' or not self.choice:
             raise IOError('Continuous Rapid Trigger can be switched only with firmware R138.')
@@ -364,7 +390,7 @@ class Points:
             want[k] = encode(point, bits & BOTTOM | self._bits(k) & ADAPTIVE, not on)
         try:
             self._send_numbers(self.fine, False)        # a key may come back to Adaptive Rapid Trigger
-            self._each([k for k in keys if want[k] != self.live[k]], lambda k: self._put(k, want[k]), False)
+            self._each([k for k in keys if want[k] != self.live[k]], lambda k: self._put(k, want[k]))
         except Exception:
             self.live = self.seen = None
             raise
@@ -383,13 +409,14 @@ class Points:
         self.driver.connect()
         eligible = self._eligible()
         if self.live is None or self.state != 'ready' or self.choice is None or self.seen != self.driver._connection_token():
-            self._sync(look=True)
+            self._sync(look=True, restore=False)
         if self.state != 'ready':
             raise IOError('This firmware has no own points. Firmware R125 or newer is needed.')
         self._edits += 1
         self._save(list(values), self.auto, fine, sorted(set(usual)))
         try:
-            self._bring(self.live, False)
+            self._bring(self.live)
+            self._pending = False
         except Exception:
             self.live = self.seen = None
             raise
@@ -398,7 +425,10 @@ class Points:
     def set_auto(self, on):
         if type(on) is not bool:
             raise ValueError('Invalid choice')
+        changed = on != self.auto
         self._save(self.saved, on)
+        if changed:
+            self._edits += 1
         if on:
             self.seen = None                # send now what was not sent before
         return self.auto
@@ -406,14 +436,16 @@ class Points:
     # -- after power-on
     def poll(self, slept=False):
         """Send saved points once per appearance of the keyboard. True if there was something to do."""
-        if self.paused or not self.auto or not (any(self.saved) or self.usual or any(f['on'] and f['keys'] for f in self.fine.values())):
+        if self.paused or not self._can_restore() or self.driver.rgb_write_fault:
             return False
         if slept or not self.driver.present():
             self.seen = self.wide = self.choice = None
             if not slept:
                 return False
         with self.gate, self.driver.transaction():
-            if self.seen is not None and self.seen == self.driver._connection_token():
+            if self.paused or not self._can_restore() or self.driver.rgb_write_fault:
+                return False
+            if not self._pending and self.seen is not None and self.seen == self.driver._connection_token():
                 if self.streaming():
                     return False                # its frames notice a dead handle
                 try:
@@ -423,7 +455,18 @@ class Points:
                     self.driver.disconnect()
             if not self.driver.is_open():
                 self.driver.connect()
-        self._sync(share=True)
+            token, edits = self.driver._connection_token(), self._edits
+
+        def check():
+            # Called under the gate before each shared batch, including the common Fine numbers.
+            if (edits != self._edits or self.paused or not self.auto or self.driver.rgb_write_fault
+                    or not self.driver.is_open() or token != self.driver._connection_token()):
+                raise _RestoreCancelled
+
+        try:
+            self._sync(guard=check)
+        except _RestoreCancelled:
+            pass
         return True
 
     def start(self):

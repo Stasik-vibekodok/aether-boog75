@@ -6,10 +6,28 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import time
 
 WRITE_ACKS = (0x34, 0x60, 0x5a, 0x70, 0x18, 0x1c)
+
+# A path embedded in an exception can contain spaces, quotes and more paths.
+# Redact that entire string rather than guessing where the filename ends.
+_LOCAL_PATH = re.compile(r'(?i)(?:[a-z]:[\\/]|\\\\|file:/|(?<![\w.])/[^\s])')
+
+
+def shareable(value):
+    """Build a separate JSON tree. Never alter the live trace or recovery records."""
+    if isinstance(value, dict):
+        return {k: shareable(v) for k, v in value.items()
+                if not (isinstance(k, str) and (k.lower() in ('journal', 'path', 'usb_trace_path')
+                                                or _LOCAL_PATH.search(k)))}
+    if isinstance(value, (list, tuple)):
+        return [shareable(v) for v in value]
+    if isinstance(value, str) and _LOCAL_PATH.search(value):
+        return '[local path removed]'
+    return value
 
 
 def normalize(raw):

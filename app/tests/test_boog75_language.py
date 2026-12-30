@@ -1,10 +1,7 @@
 """Explanation of a double language switch. No keys are read, no window is opened."""
 from pathlib import Path
-import os
 import sys
-import threading
-import time
-import pytest
+from unittest.mock import Mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import boog75_language as G
 
@@ -82,16 +79,26 @@ def test_changing_the_window_is_not_an_extra_switch():
     kind, text = j.finish(1.5); assert kind == 'good' and 'нажатий Alt+Shift: 1, смен языка: 1' in text and not j.extra and 'был закрыт' in j.verdict()
 
 
-@pytest.mark.skipif(os.name != 'nt', reason='Windows only')
-def test_program_name_comes_from_windows():
-    import ctypes as C
-    from ctypes import wintypes as W
-    got, stop = [], threading.Event(); t = threading.Thread(target=G.watch_language, args=(got.append, stop)); t.start(); time.sleep(.1); stop.set(); t.join(3); assert not t.is_alive()
-    u, k = C.WinDLL('user32'), C.WinDLL('kernel32'); u.GetDesktopWindow.restype = W.HWND; u.GetWindowThreadProcessId.argtypes = [W.HWND, C.c_void_p]
-    k.OpenProcess.restype = k.OpenMutexW.restype = W.HANDLE; k.CloseHandle.argtypes = [W.HANDLE]; k.QueryFullProcessImageNameW.argtypes = [W.HANDLE, W.DWORD, W.LPWSTR, C.c_void_p]
-    u.CreateWindowExW.argtypes = [W.DWORD, W.LPCWSTR, W.LPCWSTR, W.DWORD, *[C.c_int] * 4, W.HWND, W.HMENU, W.HINSTANCE, W.LPVOID]; u.CreateWindowExW.restype = W.HWND; u.DestroyWindow.argtypes = [W.HWND]
-    mine = u.CreateWindowExW(0, 'STATIC', 'test', 0, 0, 0, 0, 0, W.HWND(-3), None, None, None); name = G.program_of(mine, k, u); u.DestroyWindow(mine)
-    assert name.lower().startswith('python') and '\\' not in name and G.aether_runs(k) in (True, False)
+def test_program_name_and_language_from_simulated_windows(monkeypatch):
+    import ctypes
+    user, kernel, stop = Mock(), Mock(), Mock()
+    monkeypatch.setattr(ctypes, 'WinDLL', {'user32': user, 'kernel32': kernel}.__getitem__, raising=False)
+    user.GetForegroundWindow.return_value = 7
+    user.GetWindowThreadProcessId.return_value = 3
+    user.GetKeyboardLayout.side_effect = [0x409, 0x419]
+    stop.wait.side_effect = [False, False, True]
+    kernel.OpenProcess.return_value = 9
+    kernel.OpenMutexW.return_value = 0
+
+    def image(process, flags, name, size):
+        name.value = r'C:\test\python.exe'
+        return True
+
+    kernel.QueryFullProcessImageNameW.side_effect = image
+    got = []
+    G.watch_language(got.append, stop)
+    assert len(got) == 1 and got[0][2:] == ('RU', 'python.exe', False)
+    kernel.CloseHandle.assert_called_once_with(9)
 
 
 def test_other_keys_lose_their_code():

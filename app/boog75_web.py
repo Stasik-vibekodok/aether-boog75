@@ -30,7 +30,7 @@ from boog75_extra import ExtraController, IDLE
 from boog75_bindings import Bindings, BindingsDiffer, indices as binding_keys
 from boog75_codes import ADVANCED, LOST, NAMES, options as key_options
 from boog75_layers import Layers
-from boog75_usb import slot_read_preview
+from boog75_usb import shareable, slot_read_preview
 from drivers.boog75 import can_remap
 from boog75_light import LightService, LayerArt, DEPTH, REACTIVE, background, caps_lock, check_mix, depth_demo, from_base, lit, mix_demo, reactive_demo, scaled, turn
 import boog75_tray
@@ -83,6 +83,7 @@ class Boog75Api:
                 return {'ok': False, 'error': str(e)}
 
     def _heard(self):
+        self._firmware.connected(self._driver._connection_token())
         if self._points.number: self._firmware.heard(self._points.number)
 
     def calibration(self, action, key=None, auto=False):
@@ -255,7 +256,7 @@ class Boog75Api:
         if s.load() is not None:
             self._driver.read_make_break()
             if self._distances.report()['reset']: raise IOError('Press and Release are reset now. Put them back or leave them, then take a snapshot.')
-        s.take(VERSION, self._firmware.name)
+        s.take(VERSION, self._firmware)
 
     def update_snapshot(self):
         with self._lock:
@@ -316,17 +317,29 @@ class Boog75Api:
 
     def firmware_say(self, name):
         with self._lock:
+            self._firmware.connected(self._driver._connection_token())
             try: self._firmware.say(name)
             except ValueError as e: return {'ok':False,'error':str(e)}
-            return {'ok':True,'firmware':self._firmware.status(),'typing':self._typing.status(self._firmware.name)}
+            return {'ok':True,'firmware':self._firmware.status(),'typing':self._typing.status(self._firmware.current), **self._save_warning()}
+
+    def _save_warning(self):
+        missing = [name for name, data in (('Press/Release', self._distances), ('firmware label', self._firmware)) if data.unsaved]
+        return {'warning': 'Not saved on this PC: ' + ', '.join(missing)} if missing else {}
+
+    def retry_local_save(self):
+        """Retry the pending local files only, without reading or writing the keyboard."""
+        with self._lock:
+            self._distances.retry_save()
+            self._firmware.retry_save()
+            return {'ok':True, **self._save_warning()}
 
     # ---- numbers of the typing field and lonely presses. Only counts, never what was typed.
     def typing_stats(self):
-        with self._lock: return {'ok':True,'typing':self._typing.status(self._firmware.name)}
+        with self._lock: return {'ok':True,'typing':self._typing.status(self._firmware.current)}
 
     def typing_add(self, numbers):
         with self._lock:
-            try: self._typing.add(self._firmware.name, numbers)
+            try: self._typing.add(self._firmware.current, numbers)
             except ValueError as e: return {'ok':False,'error':str(e)}
             return self.typing_stats()
 
@@ -349,7 +362,7 @@ class Boog75Api:
         # Local file only: what the keyboard holds now is right.
         with self._lock:
             self._distances.keep()
-            return {'ok':True}
+            return {'ok':True, **self._save_warning()}
 
     def bindings_status(self):
         with self._lock:
@@ -357,12 +370,16 @@ class Boog75Api:
                 return {'ok':True,'managed':Bindings(self._driver).status(), 'binding_indices':list(ELIGIBLE), 'dks_targets':list(TARGETS), 'dks_outputs':key_options(ADVANCED)}
             except Exception as e: return {'ok':False,'error':str(e)}
 
-    def _save_usb_trace(self):
+    def _usb_report(self):
+        report=self._driver.usb_trace.export()
+        report['safety']=self._driver.safety_status()
+        try: report['bindings']=Bindings(self._driver).status(); report['profile_recovery']=FullProfiles(self._driver).status()
+        except Exception as e: report['bindings_error']=str(e)
+        return shareable(report)
+
+    def _save_usb_trace(self, report=None):
         try:
-            report=self._driver.usb_trace.export()
-            report['safety']=self._driver.safety_status()
-            try: report['bindings']=Bindings(self._driver).status(); report['profile_recovery']=FullProfiles(self._driver).status()
-            except Exception as e: report['bindings_error']=str(e)
+            if report is None: report=self._usb_report()
             return self._driver.usb_trace.save(Path.home()/'BOOG75-backups',report)
         except Exception: return None
 
@@ -370,12 +387,9 @@ class Boog75Api:
         # No device open or commands. Read existing local diagnostic buffer.
         with self._lock:
             try:
-                report=self._driver.usb_trace.export()
-                report['safety']=self._driver.safety_status()
+                report=self._usb_report()
                 report['slot_read_0x75']={'enabled':False,'source_packets':slot_read_preview(),'note':'Source send disabled and no receive handler. Offline preview only.'}
-                try: report['bindings']=Bindings(self._driver).status(); report['profile_recovery']=FullProfiles(self._driver).status()
-                except Exception as e: report['bindings_error']=str(e)
-                path=self._save_usb_trace()
+                path=self._save_usb_trace(report)
                 return {'ok':True,'usb_text':json.dumps(report,ensure_ascii=False,indent=2),'usb_path':path}
             except Exception as e: return {'ok':False,'error':str(e)}
 
@@ -598,16 +612,18 @@ class Boog75Api:
             try:
                 self._driver.connect()
                 keys = self._driver.read_make_break(); self._distances.start()
+                self._firmware.connected(self._driver._connection_token())
                 try: Bindings(self._driver).look(self._driver.table_seen[0])
                 except Exception as e: log.info('advanced keys: %s', e)     # their own screen tells what is wrong with the journal
                 try: self._light.come_back()
                 except Exception as e: log.warning('effects: %s', e)
-                return {'ok': True, 'keys': keys, 'layout': self._layout}
+                return {'ok': True, 'keys': keys, 'layout': self._layout, **self._save_warning()}
             except Exception as e:
                 return {'ok': False, 'error': str(e)}
 
     def apply(self, indices, make, release, mode=None, confirmed=False):
         with self._lock:
+            self._driver.table_write_outcome = 'not_started'
             try:
                 self._driver.ensure_write_unlocked()
                 FullProfiles(self._driver).guard()
@@ -616,7 +632,7 @@ class Boog75Api:
                     self._driver.connect(); b.forget_gone(); state = b.status()
                     if state['records'] and mode is None:
                         result = b.set_distances(indices, make, release); self._distances.keep(indices)
-                        return {'ok': True, **result, **(dict(forgotten=b.forgotten) if b.forgotten else {})}
+                        return {'ok': True, **result, **self._save_warning(), **(dict(forgotten=b.forgotten) if b.forgotten else {})}
                 self._guard_dks()
                 self._driver.connect()
                 old = os.environ.get('BOOG75_ENABLE_WRITE')
@@ -634,13 +650,13 @@ class Boog75Api:
                     if old is None: os.environ.pop('BOOG75_ENABLE_WRITE', None)
                     else: os.environ['BOOG75_ENABLE_WRITE'] = old
                 self._distances.keep(indices)
-                return {'ok': True, **result, **(dict(forgotten=b.forgotten) if b.forgotten else {})}
+                return {'ok': True, **result, **self._save_warning(), **(dict(forgotten=b.forgotten) if b.forgotten else {})}
             except (ManagedBindingsBlocked, BindingsDiffer) as e:
                 self._driver.usb_trace.event('apply_blocked',str(e))
-                return {'ok':False,'error':str(e),'local_guard':True}
+                return {'ok':False,'error':str(e),'local_guard':True,'outcome':self._driver.table_write_outcome}
             except Exception as e:
                 self._driver.usb_trace.event('apply',str(e))
-                return {'ok': False, 'error': str(e)}
+                return {'ok': False, 'error': str(e), 'outcome': self._driver.table_write_outcome}
             finally: self._save_usb_trace()
 
     def list_profiles(self):
@@ -687,28 +703,28 @@ class Boog75Api:
         if p.state=='unknown': raise IOError('The keyboard did not answer about its first press points. Try again.')
         return dict(points=profile_pc.points_now(p),off=profile_pc.portable(Bindings(self._driver).parked()),layers=self._layers.entries())
 
-    def _whole(self,name,look=True):
-        """(settings of the keyboard, the part on the PC or None, names of macros that come back, their numbers), with the signs that its macros have here."""
-        state,pc=self._profiles.full(name),self._profiles.pc(name)
-        if pc is None: return state,None,[],[]
+    def _whole(self,name):
+        """Resolve one profile document into keyboard state, PC settings and a macro plan."""
+        state,pc=self._profiles.full_parts(name)
+        if pc is None: return state,None,None
         own={m['sign'] for m in pc['macros']}
         sent={c for _,_,c in pc.get('layers',())}|self._layers.codes()         # a key of an Fn layer sends F14 to F24 for itself
-        here,names,numbers=self._macros.bring(pc['macros'],(profile_pc.signs(state,pc['off'])|sent)-own,look)
-        state,pc['off']=profile_pc.with_signs(state,pc['off'],here)
-        return state,pc,names,numbers
+        plan=self._macros.plan(pc['macros'],(profile_pc.signs(state,pc['off'])|sent)-own)
+        state,pc['off']=profile_pc.with_signs(state,pc['off'],plan.signs)
+        return state,pc,plan
 
     def _layers_of(self,pc): return self._layers.toward(pc['layers']) if 'layers' in pc else []
 
     def _profile_preview(self,name):
-        """(preview, settings of the keyboard, part on the PC). Only reads."""
-        state,pc,names,_=self._whole(name); preview=FullProfiles(self._driver).preview(state); preview['pc']=None
+        """Only the preview is public. Keep macro steps in the local plan."""
+        state,pc,plan=self._whole(name); preview=FullProfiles(self._driver).preview(state); preview['pc']=None
         if pc is not None:
             now,light=self._pc_now(),profile_pc.light_changes(self._light.prefs.data,pc['light'])
             layers=self._layers_of(pc)
-            preview['pc']=diff=profile_pc.differences(now,pc,light,names,self._layers.named(layers))
-            preview['token']+=':'+profile_pc.digest(now,pc['points'],pc['off'],light,names,layers)
+            preview['pc']=diff=profile_pc.differences(now,pc,light,plan.names,self._layers.named(layers))
+            preview['token']+=':'+profile_pc.digest(now,pc['points'],pc['off'],light,plan.additions,layers)
             preview['unchanged']=preview['unchanged'] and profile_pc.nothing(diff)
-        return preview,state,pc
+        return preview,state,pc,plan
 
     def save_full_profile(self,name,confirmed):
         with self._lock:
@@ -729,9 +745,9 @@ class Boog75Api:
                 current,now=FullProfiles(self._driver).capture(),self._pc_now()
                 names=[p['name'] for p in self._profiles.details() if p.get('full')]
                 def same(name):
-                    try: state,pc,added,_=self._whole(name)
+                    try: state,pc,plan=self._whole(name)
                     except ValueError: return False         # no room for its macros
-                    return state==current and (pc is None or profile_pc.nothing(profile_pc.differences(now,pc,profile_pc.light_changes(self._light.prefs.data,pc['light']),added,self._layers_of(pc))))
+                    return state==current and (pc is None or profile_pc.nothing(profile_pc.differences(now,pc,profile_pc.light_changes(self._light.prefs.data,pc['light']),plan.names,self._layers_of(pc))))
                 return {'ok':True,'matching_profiles':[n for n in names if same(n)], 'full_profile_count':len(names)}
             except Exception as e:return {'ok':False,'error':str(e)}
 
@@ -739,7 +755,7 @@ class Boog75Api:
         with self._lock:
             try:
                 self._driver.connect()
-                preview,_,_=self._profile_preview(name)
+                preview,_,_,_=self._profile_preview(name)
                 preview['key_labels']=self._key_names
                 return {'ok':True,'profile_preview':preview,'preview_name':name}
             except Exception as e:return {'ok':False,'error':str(e)}
@@ -766,9 +782,9 @@ class Boog75Api:
                 if confirmed is not True: raise ValueError('Explicit confirmation required')
                 self._driver.ensure_write_unlocked()
                 self._driver.connect()
-                preview,_,_=self._profile_preview(name)
+                preview,state,pc,plan=self._profile_preview(name)
                 if token!=preview['token']: raise IOError('Profile or keyboard changed; review again')
-                state,pc,_,made=self._whole(name,look=False)            # first the macros: a key must not send a sign that nobody plays
+                made=self._macros.bring(plan) if plan is not None else []
                 try: FullProfiles(self._driver).apply(name,state,token.partition(':')[0],confirmed)
                 except Exception:
                     if not FullProfiles(self._driver).status()['pending']:
@@ -985,10 +1001,11 @@ class Boog75Api:
                 try: report['reads'][name]={'ok':True,'data':read()}
                 except Exception as e: report['reads'][name]={'ok':False,'error':str(e)}
             trace=getattr(self._driver,'usb_trace',None)
+            path=None
             if trace is not None:
                 report['usb_ack_counter_authorization']=trace.proof
-                report['usb_trace_path']=self._save_usb_trace()
-            return {'ok':True,'diagnostic_text':json.dumps(report,ensure_ascii=False,indent=2),
+                path=self._save_usb_trace()
+            return {'ok':True,'diagnostic_text':json.dumps(shareable(report),ensure_ascii=False,indent=2),'usb_path':path,
                     'diagnostic_complete':all(v['ok'] for v in report['reads'].values())}
 
     def disconnect(self):

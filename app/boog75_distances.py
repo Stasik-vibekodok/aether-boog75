@@ -27,6 +27,7 @@ class Distances:
         self.driver = driver
         self.path = Path(path) if path else boog75_light.default_folder() / 'distances.json'
         self.want = None                    # the table as set, None before the first reading
+        self.unsaved = False
         self._writes = []                   # writes of the running operation and what was wanted before each
         self.broken = None                  # when a write of ours broke off and could not be taken back
         self._then = None                   # the table that was read last before that
@@ -40,7 +41,7 @@ class Distances:
         driver._broken_table = self.broke
 
     def _save(self, want, broken=None):
-        if (want, broken) == (self.want, self.broken):
+        if not self.unsaved and (want, broken) == (self.want, self.broken):
             return
         self.want, self.broken = want, broken
         if want is None:
@@ -52,11 +53,17 @@ class Distances:
                 with os.fdopen(fd, 'w', encoding='utf-8') as f:
                     json.dump({'schema': 1, 'table': want.hex(), **({'broken': broken} if broken else {})}, f)     # 2.0.12 reads only the table
                 os.replace(tmp, self.path)
+                self.unsaved = False
             finally:
                 if os.path.exists(tmp):
                     os.unlink(tmp)
         except OSError as e:                # the keyboard has the values already, so this is no failed write
+            self.unsaved = True
             log.warning('distances not saved: %s', e)
+
+    def retry_save(self):
+        if self.unsaved:
+            self._save(self.want, self.broken)
 
     def _merge(self, table, keys):
         """What is wanted, with `keys` taken from `table`."""
@@ -111,9 +118,9 @@ class Distances:
         `old`: the keyboard was away since its table was read, so the window may show what is no longer there."""
         seen = getattr(self.driver, 'table_seen', None)
         if seen is None:
-            return dict(lost=[], reset=False, old=False, broken=self.broken)
+            return dict(lost=[], reset=False, old=False, broken=self.broken, unsaved=self.unsaved)
         table, link = seen
         lost = [dict(index=i, mode=self.want[4*i+1], make=self.want[4*i+2]/10, release=self.want[4*i+3]/10) for i in self._lost(table)]
         if self.broken and not lost and seen is not self._then:
             self._save(self.want)               # read again since: everything is as it was set
-        return dict(lost=lost, reset=bool(lost) and is_reset(table), old=link != self.driver._connection_token(), broken=self.broken)
+        return dict(lost=lost, reset=bool(lost) and is_reset(table), old=link != self.driver._connection_token(), broken=self.broken, unsaved=self.unsaved)

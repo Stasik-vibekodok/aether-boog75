@@ -23,7 +23,7 @@ def reset(pad): pad.dev.raw[:] = FACTORY
 
 
 def test_the_first_reading_is_only_remembered(pad):
-    assert pad.api.safety_status()['table'] == dict(lost=[], reset=False, old=False, broken=None) and not pad.file.exists()
+    assert pad.api.safety_status()['table'] == dict(lost=[], reset=False, old=False, broken=None, unsaved=False) and not pad.file.exists()
     assert pad.api.read()['ok'] and lost(pad) == [] and bytes.fromhex(json.loads(pad.file.read_text())['table']) == FACTORY
 
 

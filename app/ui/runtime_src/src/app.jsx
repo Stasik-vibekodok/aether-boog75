@@ -2337,31 +2337,46 @@ function TravelCalibration({lang,buttonClass,cardClass,layout}) {
   const tx=(en,ru)=>lang==='ru'?ru:en;
   const [s,set]=React.useState({stage:'loading'}),[auto,setAuto]=React.useState(false);
   const lock=React.useRef(false), alive=React.useRef(true);
+  const measuring=React.useRef(false), cancelPending=React.useRef(false);
   const active=['rest','hold','release'].includes(s.stage);
   async function run(action,key=null){
+    if(action==='cancel'){
+      if(!measuring.current)return;
+      if(lock.current){cancelPending.current=true;return;}
+      measuring.current=false;
+    }
+    if(action==='sample'&&!measuring.current)return;
     if(lock.current)return;
+    if(action==='start')measuring.current=true;
     lock.current=true;
     try {
       const r=await window.pywebview.api.calibration(action,key,auto);
-      if(alive.current){
+      if(alive.current&&!cancelPending.current){
+        measuring.current=['rest','hold','release'].includes(r.stage);
         set(r);
         if(['open','save','reset'].includes(action))setAuto(!!r.auto);
       }
-    } catch {if(alive.current)set({stage:'error'});}
-    finally {lock.current=false;}
+    } catch {if(alive.current&&!cancelPending.current)set({stage:'error'});}
+    finally {
+      lock.current=false;
+      if(cancelPending.current){
+        cancelPending.current=false;
+        await run('cancel');
+      }
+    }
   }
   React.useEffect(()=>{
     alive.current=true;run('open');
-    return ()=>{alive.current=false;window.pywebview?.api?.calibration?.('cancel');};
+    const stop=()=>run('cancel');
+    window.addEventListener('blur',stop);
+    return ()=>{alive.current=false;window.removeEventListener('blur',stop);stop();};
   },[]);
   React.useEffect(()=>{
     if(!active)return;
     const timer=setTimeout(()=>run(document.hidden?'cancel':'sample'),110);
     const block=e=>{e.preventDefault();e.stopImmediatePropagation();};
-    const stop=()=>{if(!lock.current)run('cancel');};
     window.addEventListener('keydown',block,true);
-    window.addEventListener('blur',stop);
-    return ()=>{clearTimeout(timer);window.removeEventListener('keydown',block,true);window.removeEventListener('blur',stop);};
+    return ()=>{clearTimeout(timer);window.removeEventListener('keydown',block,true);};
   },[s]);
   const msg={
     loading:tx('Checking…','Проверка…'),offline:tx('Connect the keyboard first.','Сначала подключите клавиатуру.'),
@@ -2503,7 +2518,7 @@ class Boog75Count {
 }
 window.AetherBoog75Counting={pulls:BOOG75_PULLS,Count:Boog75Count,compare:boog75Compare,keyOf:BOOG75_KEY_OF};
 function Boog75TypingNumbers({stats,clear,buttonClass,lang,tx}) {
-  const [sure,setSure]=useState(null),name=n=>n==='other'?tx('another','другая'):n;
+  const [sure,setSure]=useState(null),name=n=>n==='unknown'?tx('Unknown','Не определена'):n==='other'?tx('another','другая'):n;
   const heads=[tx('Firmware','Прошивка'),tx('Characters','Знаков'),tx('Extra','Лишние'),tx('Missing','Пропавшие'),tx('Wrong','Не те'),tx('Twice','Двойные'),tx('Extra right after a key beside it','Лишняя сразу после соседней'),tx('All for 1000 characters','Всего на 1000 знаков'),''];
   return <div className="mt-3 border-t border-[var(--line)] pt-3" data-testid="typing-numbers"><h4 className="font-semibold text-sm">{tx('Mistakes by firmware','Счёт ошибок по прошивкам')}</h4>
     {stats.rows.length?<div className="overflow-x-auto"><table className="w-full text-xs text-left mt-1" style={{fontVariantNumeric:'tabular-nums'}}><thead><tr className="opacity-75">{heads.map(h=><th key={h} className="font-normal pr-3 py-1 align-bottom">{h}</th>)}</tr></thead>
@@ -2828,25 +2843,37 @@ const BOOG75_ICONS={
 const Boog75Icon=({name})=><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={BOOG75_ICONS[name]}/></svg>;
 
 // Depth of the selected keys next to their settings. Asks only after a click, with the call and the pace of the “Key depth” screen.
-function Boog75Live({lang,busy,buttonClass,cardClass,layout,chosen,mark}) {
+function Boog75Live({lang,busy,depthPaused,buttonClass,cardClass,layout,chosen,mark}) {
   const tx=(en,ru)=>lang==='ru'?ru:en;
   const [on,setOn]=useState(false),[depths,setDepths]=useState(null),[acts,setActs]=useState(null),[error,setError]=useState('');
   const able=typeof window.pywebview?.api?.key_depth==='function',paused=useRef(busy);paused.current=busy;
   useEffect(()=>{
+    if(depthPaused){setError('');return;}
     if(!on)return;let alive=true,timer=0;
     const poll=async()=>{
       let wait=75;
       if(document.hidden||paused.current)wait=500;
-      else try{const r=await window.pywebview.api.key_depth();if(!alive)return;if(r?.ok){setDepths(r.depths);setActs(r);setError('');}else{setDepths(null);setActs(null);setError(tx('The keyboard does not send its depth. Trying again…','Клавиатура не присылает глубину. Пробую ещё раз…'));wait=1000;}}catch{wait=1000;}
+      else {
+        let r;
+        try{r=await window.pywebview.api.key_depth();}catch{r=null;}
+        if(!alive)return;
+        if(r?.ok){setDepths(r.depths);setActs(r);setError('');}
+        else{
+          setDepths(null);setActs(null);
+          setError(tx('No current depth reading. Trying again…','Нет свежего замера глубины. Пробую ещё раз…'));
+          wait=1000;
+        }
+      }
       if(alive)timer=setTimeout(poll,wait);
     };
-    poll();return()=>{alive=false;clearTimeout(timer);setDepths(null);setActs(null);};
-  },[on]);
+    poll();return()=>{alive=false;clearTimeout(timer);setDepths(null);setActs(null);setError('');};
+  },[on,depthPaused]);
+  if(depthPaused)return <section className={cardClass} data-testid="live-card"><h2>{tx('Live depth','Глубина вживую')}</h2><p>{tx('Connect to resume depth readings.','Подключите клавиатуру, чтобы возобновить чтение глубины.')}</p></section>;
   const name=i=>{const k=layout.find(k=>Number(k.index)===i);return k?window.AetherBoog75Key.name(k):'#'+i;};
   return <section className={cardClass} data-testid="live-card"><div className="flex items-center justify-between gap-3"><h2>{tx('Live depth','Глубина вживую')}</h2><window.AetherBoog75Switch label={tx('Live depth','Глубина вживую')} checked={on} disabled={!able||!on&&!chosen.length} onChange={setOn}/></div>
     <p className="text-sm text-[var(--text-dim)] mt-1">{tx('Shows how deep up to four selected keys are pressed. The line is the first press point. Green: the key has acted.','Показывает, как глубоко нажаты выбранные клавиши, до четырёх сразу. Черта: точка первого нажатия. Зелёный: клавиша сработала.')}</p>
     {error&&<p role="alert" className="text-sm text-amber-400 mt-2">{error}</p>}
-    {on&&<div className="flex gap-5 mt-3">{chosen.map(i=>{const v=depths?.[i]??0,m=mark(i),lit=!!acts?.on?.includes(i);return <div key={i} className="text-center"><div className="relative rounded-md overflow-hidden mx-auto bg-[#15181a]" style={{width:36,height:120}}><div data-testid={'live-bar-'+i} data-on={lit?'1':'0'} style={{height:`${v/40*100}%`,background:lit?window.AetherBoog75On:'var(--accent)'}}/>{m!=null&&<div style={{position:'absolute',left:0,right:0,top:`${m/4*100}%`,borderTop:'2px solid #fff'}}/>}</div><b className="block mt-1">{name(i)}</b><span className="font-mono text-sm" data-testid={'live-'+i}>{(v/10).toFixed(1)}</span></div>;})}{!chosen.length&&<p className="text-sm">{tx('Choose keys above.','Выберите клавиши выше.')}</p>}</div>}
+    {on&&<div className="flex gap-5 mt-3">{chosen.map(i=>{const v=depths?.[i]??0,m=mark(i),lit=!!acts?.on?.includes(i);return <div key={i} className="text-center"><div className="relative rounded-md overflow-hidden mx-auto bg-[#15181a]" style={{width:36,height:120}}><div data-testid={'live-bar-'+i} data-on={lit?'1':'0'} style={{height:`${v/40*100}%`,background:lit?window.AetherBoog75On:'var(--accent)'}}/>{m!=null&&<div style={{position:'absolute',left:0,right:0,top:`${m/4*100}%`,borderTop:'2px solid #fff'}}/>}</div><b className="block mt-1">{name(i)}</b><span className="font-mono text-sm" data-testid={'live-'+i}>{depths?(v/10).toFixed(1):'—'}</span></div>;})}{!chosen.length&&<p className="text-sm">{tx('Choose keys above.','Выберите клавиши выше.')}</p>}</div>}
     {on&&acts?.keys&&<window.AetherBoog75LastPress last={acts.last} mark={mark} name={name} lang={lang}/>}
   </section>;
 }
@@ -2875,7 +2902,7 @@ function Boog75Preview() {
   const [busy, setBusy] = useState(false), [connected, setConnected] = useState(false);
   const [status, setStatus] = useState('Connect your BOOG75 and click Read keyboard.');
   const [confirm, setConfirm] = useState(false);
-  const [applyError, setApplyError] = useState('');
+  const [applyError, setApplyError] = useState(null);
   const [themeOpen, setThemeOpen] = useState(false);
   const [tab,setTab]=useState('quick'), [menu,setMenu]=useState(false), [folded,setFolded]=useState(()=>{try{return localStorage.getItem('boog75-sidebar')==='folded'}catch{return false}}), [activeProfile,setActiveProfile]=useState(null), [split,setSplit]=useState(true), [testPage,setTestPage]=useState('all'), [profiles,setProfiles]=useState([]), [profileName,setProfileName]=useState(''), [profileAction,setProfileAction]=useState(null);
   const [rgb,setRgb]=useState(null), [rgbConfirm,setRgbConfirm]=useState(false);
@@ -2887,7 +2914,7 @@ function Boog75Preview() {
   const [profileMatch,setProfileMatch]=useState(null);
   const [fullPreview,setFullPreview]=useState(null),[profileRecovery,setProfileRecovery]=useState(null),[localManage,setLocalManage]=useState(null),[newProfileName,setNewProfileName]=useState('');
   const [profileText,setProfileText]=useState(''), [diagnosticText,setDiagnosticText]=useState('');
-  const [usbText,setUsbText]=useState('');
+  const [usbText,setUsbText]=useState(''),[usbPath,setUsbPath]=useState('');
   const [version,setVersion]=useState(null), [keymap,setKeymap]=useState([]);
   const [remapOptions,setRemapOptions]=useState([]), [remapIndices,setRemapIndices]=useState([]);
   const [remapTaken,setRemapTaken]=useState({}), [remapUndo,setRemapUndo]=useState(false), [remapStart,setRemapStart]=useState(null);     // start: a macro that waits for its key
@@ -2914,6 +2941,7 @@ function Boog75Preview() {
   const writesHardware=new Set(['apply','apply_rgb','load_profile','apply_full_profile','recover_full_profile','remap_keys','undo_remap','socd_apply','socd_clear','dks_apply','dks_clear','mt_apply','toggle_apply','extra_clear','bindings_apply','bindings_remove','bindings_switch','bindings_recover','points_set','fine_set','crt_set','distances_restore','layers_write','layers_undo','layers_back']);
   const running=useRef(false);
   const autoCancelled=useRef(false);
+  const [depthPaused,setDepthPaused]=useState(false);
   const effects=['Spectrum cycle','Static','Left-right wave','Breathing','Snake','Magnetic radiation','Rotation'];
   const patchRgb=(k,v)=>{setRgb(old=>({...old,[k]:v}));setRgbConfirm(false);};
   const map = Object.fromEntries(keys.map(k => [k.index,k]));
@@ -2976,12 +3004,17 @@ function Boog75Preview() {
   const invoke = async (name,...args) => {
     if(running.current) return;
     if(writeLock && writesHardware.has(name)){setStatus("Write Lock: hardware writes blocked. Check the keyboard in the stock configurator.");return false;}
-    running.current=true; setBusy(true); setConfirm(false); setApplyError(''); setProfileMatch(null);
+    running.current=true; setBusy(true); setConfirm(false); setProfileMatch(null);
+    let applyOutcome='not_started';
+    setApplyError(old=>old?.outcome==='unknown'||old?.outcome==='verified'?old:null);
     if(writesHardware.has(name))setActiveProfile(p=>p&&{...p,changed:true});if(name==='disconnect'||name==='manage_profile')setActiveProfile(null);
     try {
       const api = window.pywebview?.api;
       if (typeof api?.[name] !== 'function') throw Error('Native bridge is not ready. Use START-BOOG75.bat.');
+      if(name==='apply')applyOutcome='unknown'; // the bridge can lose a reply after delivery
       const r = await api[name](...args,...(['bindings_apply','bindings_remove','bindings_recover'].includes(name)?[true]:[]));
+      if(r?.ok&&r.keys)setApplyError(null);
+      if(name==='apply')applyOutcome=r?.ok?'verified':r?.outcome||'unknown';
       if(name==='points_set'||name==='points_read'||name==='fine_set'||name==='crt_set'){
         if(!r?.ok){setPoints(null);setStatus(r?.error||'Unknown device error');return false;}
         setPoints(r.points);
@@ -3004,7 +3037,7 @@ function Boog75Preview() {
         if(r.keys)setKeys(r.keys);if(r.rgb)setRgb(r.rgb);if(r.keymap)takeKeymap(r);if(r.managed)setManaged(r.managed);if(r.points)setPoints(r.points);if(r.profiles)setProfiles(r.profiles);if(r.profile_details)setProfileDetails(r.profile_details);
         if(['apply_full_profile','recover_full_profile'].includes(name)){refreshModeDraft(r.keys,true);setTriggerMode(null);setStagedPreset(null);setModeConsent(false);}setFullPreview(null);setLocalManage(null);setProfileAction(null);setStatus(r.warning||({apply_full_profile:'Full profile applied and verified. Retest bindings.',recover_full_profile:'Previous profile restored and verified.',save_full_profile:'Full profile saved on this PC.',manage_profile:'Local profiles updated.'}[name]));return true;
       }
-      if (!r?.ok) {if(name==='apply')setApplyError(r?.error||'Unknown device error');if(r?.local_guard){setStatus(r.error);return false;}if(name.startsWith('bindings_')){setManaged(r?.managed||null);setStatus(r?.error||'Unknown device error');return false;}throw Error(r?.error || 'Unknown device error');}
+      if (!r?.ok) {if(r?.local_guard){if(name==='apply')setApplyError({outcome:applyOutcome,error:r.error});setStatus(r.error);return false;}if(name.startsWith('bindings_')){setManaged(r?.managed||null);setStatus(r?.error||'Unknown device error');return false;}throw Error(r?.error || 'Unknown device error');}
       if(name==='distances_keep'){setStatus(tx('Press and Release stay as they are in the keyboard.','Press и Release оставлены как в клавиатуре.'));return true;}
       if(r.managed){setManaged(r.managed);if(r.keys)setKeys(r.keys);if(r.binding_indices)setBindingIndices(r.binding_indices);if(r.dks_targets)setDksTargets(r.dks_targets);if(r.dks_outputs)setDksOutputs(r.dks_outputs);setStatus(r.warning||gone|| (name==='bindings_status'?'Local binding journal read.':name==='bindings_resync'?'Resynced locally. Archive: '+r.managed.resync_archive:name==='bindings_switch'?(args[1]?tx('The assignment is on. Check the key in work.','Назначение включено. Проверьте клавишу в работе.'):tx('The assignment is off and stays in the list.','Назначение выключено и осталось в списке.')):name==='bindings_off_save'?tx('Saved. The assignment stays off.','Сохранено. Назначение остаётся выключенным.'):name==='bindings_off_remove'?tx('Removed from the list.','Убрано из списка.'):'Managed operation complete; verify physical behavior.'));return true;}
       if (r.socd) {setSocd(r.socd);if(name==='socd_status'&&r.socd.pair){setPair(r.socd.pair);setBindingMode(r.socd.mode||'socd');setSocdPriority(r.socd.priority);setSocdAlt(r.socd.alternative);setPick(0);}}
@@ -3030,8 +3063,8 @@ function Boog75Preview() {
       if(name==='disconnect') forget();
       if(name==='export_profile') {setProfileText(r.profile_text);setStatus('Profile exported as JSON. Copy the text below.');return;}
       if(name==='import_profile') {setProfileAction(null);setStatus('Profile imported locally. Nothing written to keyboard.');return;}
-      if(name==='usb_trace_report'){setUsbText(r.usb_text);setStatus(r.usb_path?'USB trace saved: '+r.usb_path:'USB trace collected; copy the JSON below.');return true;}
-      if(name==='diagnostic_snapshot') {setDiagnosticText(r.diagnostic_text);setStatus(r.diagnostic_complete?'Diagnostic snapshot complete. No settings written.':'Partial diagnostic snapshot. Review errors in the report.');return;}
+      if(name==='usb_trace_report'){setUsbText(r.usb_text);setUsbPath(r.usb_path);setStatus(r.usb_path?tx('USB trace saved.','Журнал USB сохранён.'):'USB trace collected; copy the JSON below.');return true;}
+      if(name==='diagnostic_snapshot') {setDiagnosticText(r.diagnostic_text);setUsbPath(r.usb_path);setStatus(r.diagnostic_complete?'Diagnostic snapshot complete. No settings written.':'Partial diagnostic snapshot. Review errors in the report.');return;}
       if(name==='list_profiles') {setStatus('Local profiles refreshed.');return;}
       if(name==='load_profile') {setConnected(true);setStatus(r.backup||r.rgb_backup?'Profile verified. '+[r.backup,r.rgb_backup].filter(Boolean).join(' · '):'Profile already matches keyboard.');return;}
       if(name==='diagnostics'||name==='read_keymap'){setConnected(true);setStatus(name==='diagnostics'?'Firmware read successfully.':'81 key assignments read. No writes performed.');return;}
@@ -3042,7 +3075,9 @@ function Boog75Preview() {
       if(name==='apply'&&gone){setManaged(null);setStatus(gone+(r.backup?tx('Written, all 81 keys verified.','Записано, проверена 81 клавиша.'):tx('No changes needed.','Менять нечего.')));return true;}
       setStatus(['apply','distances_restore'].includes(name) ? (r.backup ? `Verified all 81 keys. Backup: ${r.backup}` : 'No changes needed.') : name === 'disconnect' ? 'Disconnected.' : 'Read complete · 81 keys.');
       return true;
-    } catch(e) { if(name.startsWith('points_')){setPoints(null);setStatus(String(e.message||e));return false;} if(name==='usb_trace_report'){setStatus(String(e.message||e));return false;} if(name.startsWith('bindings_')){setManaged(null);setStatus(String(e.message||e));return false;} if(['mt_apply','toggle_apply','extra_clear'].includes(name)){setMt(null);setToggle(null);setSocd(null);setDks(null);setStatus(String(e.message||e));return false;} if(name.startsWith('dks_')) {setDks(null);setStatus(String(e.message||e));return false;} if(name.startsWith('socd_')) {setMt(null);setToggle(null);setSocd(null);setStatus(String(e.message||e));return false;} if(['read_rgb','apply_rgb','load_profile'].includes(name)) setRgb(null); if(['read_keymap','remap_keys','undo_remap'].includes(name)) {setKeymap([]);setRemapIndices([]);} if(name==='diagnostics') setVersion(null); if(!['list_profiles','import_profile','export_profile','diagnostic_snapshot'].includes(name)) setConnected(false); setStatus(String(e.message || e)); return false; }
+    } catch(e) {
+      if(name==='apply')setApplyError({outcome:applyOutcome,error:String(e.message||e)});
+      if(name.startsWith('points_')){setPoints(null);setStatus(String(e.message||e));return false;} if(name==='usb_trace_report'){setStatus(String(e.message||e));return false;} if(name.startsWith('bindings_')){setManaged(null);setStatus(String(e.message||e));return false;} if(['mt_apply','toggle_apply','extra_clear'].includes(name)){setMt(null);setToggle(null);setSocd(null);setDks(null);setStatus(String(e.message||e));return false;} if(name.startsWith('dks_')) {setDks(null);setStatus(String(e.message||e));return false;} if(name.startsWith('socd_')) {setMt(null);setToggle(null);setSocd(null);setStatus(String(e.message||e));return false;} if(['read_rgb','apply_rgb','load_profile'].includes(name)) setRgb(null); if(['read_keymap','remap_keys','undo_remap'].includes(name)) {setKeymap([]);setRemapIndices([]);} if(name==='diagnostics') setVersion(null); if(!['list_profiles','import_profile','export_profile','diagnostic_snapshot'].includes(name)) setConnected(false); setStatus(String(e.message || e)); return false; }
     finally {
       try {
         const api=window.pywebview?.api;
@@ -3055,8 +3090,20 @@ function Boog75Preview() {
       running.current=false; setBusy(false);
     }
   };
-  // A manual action cancels startup retries, including a deliberate disconnect.
-  const call = (name,...args) => {autoCancelled.current=true;return invoke(name,...args);};
+  // A manual action cancels startup retries and the current update's pending read.
+  const updateRetry=useRef(null);
+  const cancelUpdateRetry=()=>{
+    clearTimeout(updateRetry.current?.timer);
+    updateRetry.current=null;
+  };
+  const call = async (name,...args) => {
+    autoCancelled.current=true;
+    cancelUpdateRetry();
+    if(name==='disconnect')setDepthPaused(true);
+    const ok=await invoke(name,...args);
+    if(name==='read'&&ok)setDepthPaused(false);
+    return ok;
+  };
   useEffect(()=>{
     if(!autoConnect) return;
     let disposed=false, timer=null, attempts=0, pending=false;
@@ -3096,7 +3143,20 @@ function Boog75Preview() {
     const seen=times.current,done=update?.times??seen;times.current=done;
     const missed=seen!==null&&done!==seen&&!before;      // it began and ended while the window was hidden and asked for nothing
     if(now&&!before||missed){setConnected(false);setActiveProfile(null);forget();setStatus('');}
-    if(!now&&(before||missed))invoke('read').then(ok=>{if(!ok)setTimeout(()=>invoke('read'),3000);});
+    if(now||!(before||missed))return;
+    // Check identity both after the first read and when an already queued timer runs.
+    const retry={timer:null};
+    updateRetry.current=retry;
+    invoke('read').then(ok=>{
+      if(updateRetry.current!==retry)return;
+      if(ok){updateRetry.current=null;return;}
+      retry.timer=setTimeout(()=>{
+        if(updateRetry.current!==retry)return;
+        updateRetry.current=null;
+        invoke('read');
+      },3000);
+    });
+    return cancelUpdateRetry;
   },[update?.state,update?.times]);
   const toggle = i => { if(busy) return; if(selected.size===0 && !stagedPreset && triggerMode===null && map[i]){setMake(map[i].make.toFixed(1));setRelease(map[i].break.toFixed(1));} setSelected(old => {const next=new Set(old); if(next.has(i)) next.delete(i); else next.add(i); return next;}); };
   useEffect(()=>{setConfirm(false);setModeConsent(false)},[selected,make,release,writeMake,writeRelease,triggerMode]);
@@ -3170,16 +3230,29 @@ function Boog75Preview() {
   const head=(title,help)=><div className="a2-head"><div className="a2-title"><h1>{title}</h1>{help&&<window.AetherBoog75Help label={tx('About this screen','Об этом экране')} text={help}/>}</div>
     <button className={buttonClass} disabled={busy||!connected} onClick={selectEditable}>{tx('Select all keys','Выбрать все клавиши')}</button><button className={buttonClass} disabled={busy||!connected} onClick={selectWASD}>WASD</button><button className={buttonClass} disabled={busy||!connected} onClick={()=>selectGroup(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'])}>{t("Arrows")}</button><button className={buttonClass} disabled={busy||!selected.size&&triggerMode===null&&!stagedPreset} onClick={clearKeys}>{tx('Clear selection','Отменить выбор')}</button></div>;
   const howto=tx('Click a key to choose it. Draw a frame with the mouse to choose several, it may begin beside the keyboard as well. With Ctrl or Shift it adds to the choice. Escape clears the choice. A double click on W, A, S or D chooses these four, on an arrow all arrows, on any other key all keys except them, the space bar and Esc. With Shift it chooses all keys with the same setting. The stronger the colour of a key, the more sensitive it is.','Щелчок выбирает клавишу. Рамкой мыши можно выбрать сразу несколько, начинать её можно и рядом с клавиатурой. С Ctrl или Shift она добавляет к выбранным. Escape снимает выбор. Двойной щелчок по W, A, S или D выбирает эти четыре клавиши, по стрелке все стрелки, по любой другой клавише все, кроме них, пробела и Esc. С Shift он выбирает все клавиши с такой же настройкой. Чем сильнее окрашена клавиша, тем она чувствительнее.');
-  const dirty=presetMoves||selected.size>0&&[...selected].some(i=>{const k=map[i];return k&&((triggerMode!==null&&k.mode!==triggerMode)||(writeMake&&valid(make)&&Number(make)!==k.make)||(writeRelease&&valid(release)&&Number(release)!==k.break));});
+  const dirty=presetMoves||selected.size>0&&[...selected].some(i=>{const k=map[i];return k&&((triggerMode!==null&&k.mode!==triggerMode)||(writeMake&&(!valid(make)||Number(make)!==k.make))||(writeRelease&&(!valid(release)||Number(release)!==k.break)));});
   const resetDraft=()=>{const m=actualModes.length===1?actualModes[0]:null,pair=m&&commonPair(selected,map,m);setTriggerMode(null);setStagedPreset(null);setConfirm(false);if(pair){setMake(pair[0]);setRelease(pair[1]);}};
-  const setDistance=(setValue,v)=>{setStagedPreset(null);if(split||fixed)setValue(v);else{setMake(v);setRelease(v);setWriteMake(true);setWriteRelease(true);}};
+  const setDistance=(setValue,text)=>{
+    const v=text.replace(',','.');
+    setConfirm(false);setStagedPreset(null);
+    if(split||fixed)setValue(v);
+    else{setMake(v);setRelease(v);setWriteMake(true);setWriteRelease(true);}
+  };
   const distance=(label,value,setValue,enabled,setEnabled,low)=><div key={label} className="mt-4">
     <label className="flex justify-between gap-2 items-center"><span className="font-semibold">{t(label)}</span><span className="flex items-center gap-2 text-xs text-[var(--text-dim)]">{t(enabled?'Included in next write':'Preserve current values')}<input type="checkbox" aria-label={t(label)+tx(' — include',' — записывать')} checked={enabled} disabled={busy} onChange={e=>{setStagedPreset(null);setEnabled(e.target.checked)}}/></span></label>
-    <div className="flex gap-3 mt-2 items-center"><input aria-label={t(label)} className="flex-1 min-w-0" type="range" min={low} max={fixed?"3.4":"4"} step="0.1" value={valid(value)?value:'1.0'} disabled={!enabled||busy} onChange={e=>setDistance(setValue,Number(e.target.value).toFixed(1))}/><input aria-label={t(label)+tx(' value',' — значение')} className="a2-num font-mono" type="number" min={low} max={fixed?"3.4":"4"} step="0.1" value={value} disabled={!enabled||busy} onChange={e=>setDistance(setValue,e.target.value)}/> {t("mm")}</div>
+    <div className="flex gap-3 mt-2 items-center"><input aria-label={t(label)} className="flex-1 min-w-0" type="range" min={low} max={fixed?"3.4":"4"} step="0.1" value={valid(value)?value:'1.0'} disabled={!enabled||busy} onChange={e=>setDistance(setValue,Number(e.target.value).toFixed(1))}/><input aria-label={t(label)+tx(' value',' — значение')} className="a2-num font-mono" type="text" inputMode="decimal" aria-invalid={!valid(value)} value={boog75Num(lang,value)} disabled={!enabled||busy}
+      onChange={e=>setDistance(setValue,e.target.value)}
+      onKeyDown={e=>{
+        if(!valid(value)||!['ArrowUp','ArrowDown'].includes(e.key))return;
+        e.preventDefault();
+        const next=Number(value)*10+(e.key==='ArrowUp'?1:-1);
+        if(next>=Number(low)*10&&next<=(fixed?34:40))setDistance(setValue,(next/10).toFixed(1));
+      }}/> {t("mm")}</div>
+    {enabled&&!valid(value)&&<p className="text-xs text-amber-400 mt-1">{tx('Use a decimal point or comma and a step of 0.1 mm.','Используйте точку или запятую и шаг 0,1 мм.')}</p>}
     <div className="a2-ends mt-1" style={{marginRight:120}}><span>{tx('More sensitive','Чувствительнее')}</span><span>{tx('Less sensitive','Грубее')}</span></div></div>;
   const pairOfSliders=fixed?[["Actuation Point",make,setMake,writeMake,setWriteMake,"0.2"],["Release Point",release,setRelease,writeRelease,setWriteRelease,"0.1"]]:split?[["Press",make,setMake,writeMake,setWriteMake,"0.1"],["Release",release,setRelease,writeRelease,setWriteRelease,"0.1"]]:[["Sensitivity",make,setMake,writeMake,setWriteMake,"0.1"]];
   const fixedError=!fixedValid&&selected.size>0&&<p role="alert" className="mt-3 text-sm text-red-400">{tx('With RT off the press point must be 0.2–3.4 mm, and the release point must be above it.','При выключенном RT точка нажатия должна быть 0,2–3,4 мм, а точка отпускания выше неё.')}</p>;
-  const live=<Boog75Live lang={lang} busy={busy} buttonClass={buttonClass} cardClass={cardClass} layout={layout} chosen={[...selected].slice(0,4)} mark={i=>map[i]?firstPoint(i):null}/>;
+  const live=<Boog75Live lang={lang} busy={busy} depthPaused={depthPaused} buttonClass={buttonClass} cardClass={cardClass} layout={layout} chosen={[...selected].slice(0,4)} mark={i=>map[i]?firstPoint(i):null}/>;
   const count=mode=>keys.filter(k=>k.mode===mode).length;
   const pointCard=bridge('points_set')&&!fixed&&<Boog75Points {...{lang,points,selected,layout,busy,connected,writeLock,call,setPoints,setStatus,buttonClass,cardClass,wary}}/>;
   const fixedCard=<section className={cardClass} data-testid="fixed-card"><h2 className="flex items-center gap-2">{tx('Fixed points','Фиксированные точки')}<window.AetherBoog75Help label={tx('What is “Fixed points”?','Что такое «Фиксированные точки»?')} text={tx('An ordinary key without Rapid Trigger: it acts at one depth and is released at another, whichever way the finger moves.\n\nIt suits keys where a chance press is worse than a slow one. While a key uses Rapid Trigger, nothing here works for it.','Обычная клавиша без Rapid Trigger: срабатывает на одной глубине, а отпускается на другой, куда бы ни шёл палец.\n\nПодходит клавишам, где случайное нажатие хуже медленного. Пока у клавиши включён Rapid Trigger, здесь для неё ничего не действует.')}/></h2><p className="text-sm text-[var(--text-dim)] mt-1">{tx('For keys with Rapid Trigger off: one depth to press, one to release.','Для клавиш с выключенным Rapid Trigger: одна глубина для нажатия, другая для отпускания.')}</p>
@@ -3190,7 +3263,13 @@ function Boog75Preview() {
             <p className="text-sm mt-3">{tx('Selected keys now: ','Сейчас у выбранных: ')}<b>{actualModes.length===1?(actualModes[0]===1?t('RT Off'):actualModes[0]===2?t('RT On'):tx('unknown mode','неизвестный режим')):actualModes.length?tx('mixed','по-разному'):'—'}</b></p><p className="text-sm mt-1">{tx('On for keys: ','Включён у клавиш: ')}<b className="font-mono">{count(2)}</b></p>
             <p className="text-xs text-[var(--text-dim)] mt-3">{tx('Before mixing RT On and Off, turn off Advanced Keys, SOCD and Rappy Snappy.','Чтобы у одних клавиш RT был включён, а у других выключен, сначала уберите расширенные клавиши, SOCD и Rappy Snappy.')}</p></section>;
   const sensitivityCard=<section className={cardClass}><h2>{tx('Sensitivity','Чувствительность')}</h2>{fixed?<p className="text-sm mt-3">{tx('Rapid Trigger is off for these keys. Their points are on the “Actuation point” screen.','У этих клавиш Rapid Trigger выключен. Их точки на экране «Точка срабатывания».')}</p>:<><div className="flex items-center justify-between gap-3 mt-3 text-sm"><span>{tx('Separate Press and Release','Press и Release раздельно')}</span><window.AetherBoog75Switch label={tx('Separate Press and Release','Press и Release раздельно')} checked={split} disabled={busy} onChange={on=>{setSplit(on);if(!on){setStagedPreset(null);setRelease(make);setWriteMake(true);setWriteRelease(true);}}}/></div>{pairOfSliders.map(r=>distance(...r))}</>}{fixedError}</section>;
-  const applyBar=<section className="a2-apply" data-testid="apply-bar">{selected.size>0&&!editable&&<p className="text-sm mb-2 text-amber-400">{tx('The selection has an unread key or an unsupported mode. Writing is blocked.','Среди выбранных есть непрочитанная клавиша или неизвестный режим. Запись запрещена.')}</p>}{applyError&&<p role="alert" className="text-sm mb-2 text-red-400"><b>{tx('Not written. ','Не записано. ')}</b>{boog75Status(lang,applyError)}</p>}<div className="flex flex-wrap items-center gap-3"><p className="text-sm flex-1 min-w-[240px]"><b>{!selected.size?tx('No keys selected','Клавиши не выбраны'):dirty?tx('Not written to the keyboard yet','Ещё не записано в клавиатуру'):tx('Same as in the keyboard','Как в клавиатуре')}</b>{selected.size>0&&<> · {tx('keys','клавиш')}: {selected.size} · {writeMake?`${t(fixed?'Actuation Point':'Press')} ${boog75Num(lang,make)}`:t('Press unchanged')} · {writeRelease?`${t(fixed?'Release Point':'Release')} ${boog75Num(lang,release)}`:t('Release unchanged')}{changingMode?` · ${t(triggerMode===1?'RT Off':'RT On')}`:''}</>}</p>
+  const applyNotice=applyError&&(
+    applyError.outcome==='not_started'?tx('Not written.','Не записано.'):
+    applyError.outcome==='restored'?tx('Original values restored and verified.','Исходные значения восстановлены и проверены.'):
+    applyError.outcome==='verified'?tx('Write verified. A later step failed. Use “Connect / Read” to refresh the values.','Запись подтверждена. Ошибка на следующем этапе. Нажмите «Подключить / считать», чтобы обновить значения.'):
+    tx('Write unconfirmed. Changes may be partial. Use “Connect / Read” to check the keyboard.','Запись не подтверждена. Изменения могли примениться частично. Нажмите «Подключить / считать», чтобы проверить значения в клавиатуре.')
+  );
+  const applyBar=<section className="a2-apply" data-testid="apply-bar">{selected.size>0&&!editable&&<p className="text-sm mb-2 text-amber-400">{tx('The selection has an unread key or an unsupported mode. Writing is blocked.','Среди выбранных есть непрочитанная клавиша или неизвестный режим. Запись запрещена.')}</p>}{applyError&&<p role="alert" className="text-sm mb-2 text-red-400"><b>{applyNotice}</b> {boog75Status(lang,applyError.error)}</p>}<div className="flex flex-wrap items-center gap-3"><p className="text-sm flex-1 min-w-[240px]"><b>{!selected.size?tx('No keys selected','Клавиши не выбраны'):applyError?tx('Requested values','Заданные значения'):dirty?tx('Not written to the keyboard yet','Ещё не записано в клавиатуру'):tx('Same as in the keyboard','Как в клавиатуре')}</b>{selected.size>0&&<> · {tx('keys','клавиш')}: {selected.size} · {writeMake?`${t(fixed?'Actuation Point':'Press')} ${boog75Num(lang,make)}`:t('Press unchanged')} · {writeRelease?`${t(fixed?'Release Point':'Release')} ${boog75Num(lang,release)}`:t('Release unchanged')}{changingMode?` · ${t(triggerMode===1?'RT Off':'RT On')}`:''}</>}</p>
       <button className={buttonClass} disabled={busy||!dirty&&triggerMode===null&&!stagedPreset} onClick={resetDraft}>{tx('Discard','Сбросить')}</button><button disabled={!canApply} className={buttonClass+' go'} onClick={()=>setConfirm(true)}>{t("Review & Apply")}</button></div>
     {confirm&&<div className="mt-3 border-t border-[var(--line)] pt-3"><p className="text-sm">{t("Write")} {selected.size} {t("selected keys:")} {writeMake?`${t(fixed?'Actuation Point':'Press')} ${boog75Num(lang,make)} ${t('mm')}`:t('Press unchanged')}, {writeRelease?`${t(fixed?'Release Point':'Release')} ${boog75Num(lang,release)} ${t('mm')}`:t('Release unchanged')}{changingMode?` · ${t(triggerMode===1?'RT Off':'RT On')}`:tx(' · modes stay',' · режимы не меняются')}{presetMoves&&tx(' · first press ',' · первое нажатие ')+boog75Num(lang,make)+' '+t('mm')}{t(". All 81 records are backed up and verified. Close other configurators first.")}</p>{changingMode&&<label className="flex gap-2 items-start mt-2 text-sm"><input type="checkbox" checked={modeConsent} onChange={e=>setModeConsent(e.target.checked)}/>{tx('Advanced Keys, SOCD and Rappy Snappy are disabled; other configurators are closed.','Расширенные клавиши, SOCD и Rappy Snappy убраны; другие конфигураторы закрыты.')}</label>}<div className="flex gap-2 mt-3"><button className={buttonClass+' go'} disabled={!canApply||(changingMode&&!modeConsent)} onClick={applyDraft}>{t("Confirm write")}</button><button className={buttonClass} onClick={()=>setConfirm(false)}>{t("Cancel")}</button></div></div>}
   </section>;
@@ -3228,6 +3307,13 @@ function Boog75Preview() {
         <button className={buttonClass} onClick={()=>setThemeOpen(true)}>{t("Theme")}</button></header>
       <main className="a2-page" ref={page}><div className="a2-stack" style={{zoom:Number(scale)/100}}>
       {writeLock&&<div role="alert" className="rounded-xl border border-red-500/60 bg-red-500/10 p-3 text-sm"><strong>{tx('Write Lock — hardware writes blocked','Блокировка записи: клавиатура не меняется')}</strong><p>{writeLock}</p><p>{table?.broken?tx('Reading still works. What to do is written below.','Чтение продолжает работать. Что делать, написано ниже.'):tx('Reading still works. Check the keyboard in the stock configurator before restarting. Disconnect does not clear this lock.','Чтение продолжает работать. Перед перезапуском проверьте клавиатуру в штатном конфигураторе. Отключение эту блокировку не снимает.')}</p></div>}
+      {(table?.unsaved||firmware?.unsaved)&&<section role="alert" data-testid="local-unsaved" className={cardClass} style={{borderColor:'#d99a2b'}}>
+        <h2>{tx('Changes not saved on this PC','Изменения не сохранены на компьютере')}</h2>
+        {table?.unsaved&&<p>{tx('The local copy of Press and Release is out of date.','Локальная копия порогов Press и Release не обновлена.')}</p>}
+        {firmware?.unsaved&&<p>{tx('The firmware label is only in memory.','Название прошивки осталось только в памяти программы.')}</p>}
+        <p>{tx('Check free space and folder permissions. Retrying only saves local files.','Проверьте свободное место и права на запись в папку. Повторное сохранение затронет только файлы на компьютере.')}</p>
+        <button className={buttonClass+' mt-2'} disabled={busy} onClick={()=>work('retry_local_save')}>{tx('Retry saving','Повторить сохранение')}</button>
+      </section>}
       {tableCard}
       <window.AetherBoog75UpdateBanner lang={lang} update={update} busy={busy} onRelease={()=>work('update_release')}/>
       {firmware?.ask&&!update?.state&&<window.AetherBoog75FirmwareQuestion lang={lang} firmware={firmware} busy={busy} onSave={saveFirmware}/>}
@@ -3313,7 +3399,7 @@ function Boog75Preview() {
         <Boog75ExtraPanel mt={mt} toggle={toggleStatus} dks={dks} locked={locked||!socd||!!socdReview} targets={dksTargets} outputs={dksOutputs} layout={layout} busy={busy} connected={connected} call={call} cardClass={cardClass} buttonClass={buttonClass}/>
       </>}
 
-      {tab==='depth'&&<window.AetherBoog75Depth buttonClass={buttonClass} cardClass={cardClass} lang={lang} mark={i=>map[i]?firstPoint(i):null} note={wary?<Boog75Careful lang={lang}/>:null}/>}
+      {tab==='depth'&&<window.AetherBoog75Depth paused={depthPaused} buttonClass={buttonClass} cardClass={cardClass} lang={lang} mark={i=>map[i]?firstPoint(i):null} note={wary?<Boog75Careful lang={lang}/>:null}/>}
       {tab==='test'&&<><div className="a2-head"><h1>{tx('Key test','Проверка клавиш')}</h1><window.AetherBoog75Tabs label={tx('Test pages','Страницы проверки')} value={testPage} onChange={setTestPage} items={[['all',tx('Whole keyboard','Вся клавиатура')],['wasd',tx('WASD and arrows','WASD и стрелки')]]}/></div>
         {testPage==='all'&&<><Boog75FullTester buttonClass={buttonClass} cardClass={cardClass}/><window.AetherBoog75Lonely lang={lang} name={keyText} buttonClass={buttonClass} cardClass={cardClass}/></>}
         {testPage==='wasd'&&<Boog75EventTester buttonClass={buttonClass} cardClass={cardClass}/>}</>}
@@ -3322,7 +3408,7 @@ function Boog75Preview() {
         <div><h1 className="font-title text-3xl">{t("Advanced diagnostics")}</h1><p className="text-sm text-[var(--text-dim)]">{lang==='ru'?'Нужно, только если что-то сломалось: здесь собирают отчёт, по которому ищут причину. В обычной работе открывать не надо.':'Only for when something is broken: the reports made here help to find the cause. In everyday use nothing here is needed.'}</p></div>
         <section className={cardClass}><div className="flex justify-between items-center gap-2"><h2 className="font-title text-xl">{t("Trigger modes on your keyboard")}</h2><button className={buttonClass} disabled={busy} onClick={()=>call('read')}>{t("Read trigger modes")}</button></div><div className="flex flex-wrap gap-3 mt-3">{[...new Set(keys.map(k=>k.mode))].sort((a,b)=>a-b).map(mode=><div key={mode} className="rounded-lg border border-[var(--line)] p-3"><span className="font-mono">0x{mode.toString(16).padStart(2,'0').toUpperCase()}</span><div className="font-title text-xl">{keys.filter(k=>k.mode===mode).length} {t("keys")}</div></div>)}</div><p className="text-sm opacity-70 mt-2">{keys.length?lang==='ru'?`Доступно записей срабатывания: ${keys.length}. `:`${keys.length} trigger records available. `:t('Read the trigger table first. ')}{lang==='ru'?'0x01 — фиксированные пороги, 0x02 — динамический Rapid Trigger. Остальные режимы не разрешены для обычной записи.':'0x01 fixed thresholds; 0x02 dynamic Rapid Trigger. Other modes are not allowed for ordinary editing.'}</p></section>
         <section className={cardClass}><h2 className="font-title text-xl">{t("Diagnostic snapshot")}</h2><p className="text-sm opacity-75 mt-2">{t("Reads firmware, trigger table, RGB and keymap using verified requests only. No experimental probes or writes. Not a complete backup: advanced slots and calibration are unavailable. Copy the report for troubleshooting; review it before sharing.")}</p><button className={buttonClass+' mt-3'} disabled={busy} onClick={()=>{setDiagnosticText('');call('diagnostic_snapshot')}}>{t("Collect diagnostic snapshot")}</button>{diagnosticText&&<textarea aria-label={t("Diagnostic JSON")} readOnly rows={8} className="block w-full mt-3 rounded bg-black/30 border border-[var(--line)] p-2 font-mono text-xs" value={diagnosticText}/>}</section>
-        <section className={cardClass}><h2 className="font-title text-xl">{lang==='ru'?'Журнал USB':'USB log'}</h2><p className="text-sm opacity-75 mt-2">{lang==='ru'?'Что Aether и клавиатура говорили друг другу, когда читались и записывались настройки. Обычных нажатий в нём нет.':'What Aether and the keyboard said to each other while settings were read and written. Ordinary typing is not in it.'}</p><button className={buttonClass+' mt-3'} disabled={busy} onClick={()=>call('usb_trace_report')}>{lang==='ru'?'Экспорт USB-трассировки':'Export USB trace'}</button>{usbText&&<textarea aria-label="USB trace JSON" readOnly rows={10} className="block w-full mt-3 rounded bg-black/30 border border-[var(--line)] p-2 font-mono text-xs" value={usbText}/>}</section>
+        <section className={cardClass}><h2 className="font-title text-xl">{lang==='ru'?'Журнал USB':'USB log'}</h2><p className="text-sm opacity-75 mt-2">{lang==='ru'?'Что Aether и клавиатура говорили друг другу, когда читались и записывались настройки. Обычных нажатий в нём нет.':'What Aether and the keyboard said to each other while settings were read and written. Ordinary typing is not in it.'}</p><button className={buttonClass+' mt-3'} disabled={busy} onClick={()=>call('usb_trace_report')}>{lang==='ru'?'Экспорт USB-трассировки':'Export USB trace'}</button> {usbPath&&<p className="mt-2 text-xs break-all" data-testid="usb-local-path" style={{userSelect:'text'}}>{tx('Local USB log','Локальный журнал USB')} · {usbPath}</p>}{usbText&&<textarea aria-label="USB trace JSON" readOnly rows={10} className="block w-full mt-3 rounded bg-black/30 border border-[var(--line)] p-2 font-mono text-xs" value={usbText}/>}</section>
       </>}
       {tab==='calibration'&&<TravelCalibration {...{lang,buttonClass,cardClass}} layout={layout.length?layout:window.AetherBoog75PreviewLayout}/>}
       {tab==='interface'&&<><div className="a2-head"><h1>{tx('Interface','Интерфейс')}</h1></div>

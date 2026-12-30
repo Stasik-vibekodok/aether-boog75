@@ -51,7 +51,7 @@ KNOWN = {
 NEVER = ('2mm', 'nolight', 'replaced')
 SHARED = 'R139 / R140'
 NAMES = tuple(n for n, _ in KNOWN.values()) + (SHARED, 'other')
-FIRST = 'R138'                      # on the keyboard since 25.12.2026, it told its number itself
+UNKNOWN = 'unknown'
 HEX_BYTES = 4_000_000
 
 
@@ -84,7 +84,16 @@ class Firmware:
     def __init__(self, path=None):
         self.path = Path(path) if path else boog75_light.default_folder() / 'firmware.json'
         d = _load(self.path)
-        self.name = d['name'] if d.get('name') in NAMES else FIRST
+        self.name = d['name'] if d.get('name') in NAMES else UNKNOWN
+        # Old builds also persisted their implicit R138 when only a file was checked.
+        if self.name == 'R138' and not d.get('at') and not d.get('source'):
+            self.name = UNKNOWN
+        self.source = d.get('source') if d.get('source') in ('manual', 'device') else 'legacy'
+        if self.name == UNKNOWN:
+            self.source = 'unknown'
+        self.unsaved = False
+        self.uncertain = self.name != UNKNOWN
+        self._connection = None
         # Older builds could have silently replaced a manual R140 label with R139.
         self.confirmed = d.get('confirmed') is True and self.name in ('R139', 'R140')
         self.at = d['at'] if isinstance(d.get('at'), str) else None
@@ -96,24 +105,49 @@ class Firmware:
 
     def _save(self):
         try:
-            atomic(self.path, dict(schema=1, name=self.name, at=self.at, ask=self.ask, told=self.told, picked=self.picked, confirmed=self.confirmed))
+            atomic(self.path, dict(schema=1, name=self.name, source=self.source, at=self.at, ask=self.ask, told=self.told, picked=self.picked, confirmed=self.confirmed))
+            self.unsaved = False
         except OSError as e:
+            self.unsaved = True
             log.warning('firmware name not saved: %s', e)
+
+    def retry_save(self):
+        if self.unsaved:
+            self._save()
+
+    def connected(self, token):
+        if token != self._connection:
+            first = self._connection is None
+            self._connection = token
+            if first and not self.uncertain:
+                return
+            if self.source == 'device':
+                self.name, self.source, self.at = UNKNOWN, 'unknown', None
+            self.uncertain = self.name != UNKNOWN
+
+    @property
+    def current(self):
+        """Only attribute new samples to a version known for this connection."""
+        return UNKNOWN if self.uncertain else self.name
 
     def say(self, name):
         if name not in NAMES:
             raise ValueError('Unknown firmware')
         self.confirmed = name in ('R139', 'R140')
+        self.source, self.uncertain = 'manual', False
         self.name, self.at, self.ask, self.picked = name, _now(), False, None
         self._save()
 
     def heard(self, number):
         """R139 and R140 both report 139 for CAL1. Checking a HEX is not an installation."""
         if number == 139 and self.confirmed and not self.ask:
+            self.uncertain = False
             return
         name = SHARED if number == 139 else f'R{number}'
-        if name in NAMES and (self.ask or self.name != name):
-            self.say(name)
+        if name in NAMES and (self.ask or self.name != name or self.uncertain):
+            self.name, self.at, self.ask, self.picked = name, _now(), False, None
+            self.source, self.confirmed, self.uncertain = 'device', False, False
+            self._save()
 
     def pick(self, name):
         if name in NAMES and name != self.picked:
@@ -122,6 +156,7 @@ class Firmware:
 
     def updated(self):
         """The boot loader was there and the keyboard is back."""
+        self.name, self.source, self.at, self.uncertain = UNKNOWN, 'unknown', None, False
         self.confirmed = False
         self.ask = self._covered = True
         self._save()
@@ -145,7 +180,8 @@ class Firmware:
         return fresh
 
     def status(self):
-        return dict(name=self.name, at=self.at, ask=self.ask, guess=self.picked or self.name, names=list(NAMES))
+        return dict(name=self.name, at=self.at, ask=self.ask, guess=self.picked or self.name, names=list(NAMES),
+                    source=self.source, uncertain=self.uncertain, unsaved=self.unsaved)
 
 
 # ---- the snapshot -----------------------------------------------------------
@@ -194,6 +230,11 @@ class Snapshot:
     def take(self, program, firmware):
         FullProfiles(self.driver).guard()
         now = self._read(); managed = Bindings(self.driver).status()
+        # _read itself can be the first request for the firmware number.
+        firmware.connected(self.driver._connection_token())
+        firmware.heard(self.points.number)
+        source = 'unknown' if firmware.uncertain else firmware.source
+        firmware = firmware.current
         files, folder = {}, self.path.parent
         for p in (folder / 'effects.json', folder / 'points.json', folder / 'distances.json', folder / 'macros.json', folder / 'layers.json', Path(managed['journal']), Path(managed['journal']).with_name('advanced-off.json')):
             try:
@@ -201,7 +242,7 @@ class Snapshot:
             except (OSError, ValueError):
                 pass
         fine = {k: v for k, v in now['fine'].items() if k != 'state'}
-        atomic(self.path, dict(schema=1, at=_now(), program=program, firmware=firmware, version=now['version'], table=now['table'].hex(), map=now['map'].hex(),
+        atomic(self.path, dict(schema=1, at=_now(), program=program, firmware=firmware, firmware_source=source, version=now['version'], table=now['table'].hex(), map=now['map'].hex(),
                                rgb=now['rgb'] and now['rgb'].hex(), points=dict(live=now['live'], fine=fine), bindings=portable(managed['records']), files=files,
                                **(dict(layers=self.layers.entries()) if self.layers else {})))
         log.info('snapshot of all settings, firmware %s', firmware)

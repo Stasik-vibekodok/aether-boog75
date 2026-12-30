@@ -407,7 +407,7 @@
   .a2 select, .a2 textarea, .a2 input:not([type=range]):not([type=checkbox]):not([type=color]) { background: var(--a2-deep); color: var(--text); border: 1px solid var(--line); border-radius: 8px; min-width: 0; max-width: 100%; }
   .a2 select option { background: #22272a; color: #eef1f2; }
   .a2 input[type=range], .a2 input[type=checkbox] { accent-color: var(--accent); }
-  .a2 input[type=number] { user-select: text; }
+  .a2 input[type=number], .a2 input[inputmode=decimal] { user-select: text; }
   .a2 p, .a2 span, .a2 label { overflow-wrap: anywhere; }
 
   .a2-rail { flex: none; width: 84px; padding: 14px 8px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; background: #0f1112; }

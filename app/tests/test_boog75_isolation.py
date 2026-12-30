@@ -8,6 +8,49 @@ import hid
 import pytest
 
 import boog75_light
+from boog75_keys import KeyWatch
+from boog75_macros import Windows
+from boog75_screen import Desktop
+from boog75_update import usb_ids
+from boog75_web import usb_ids as web_ids
+
+
+@pytest.fixture
+def native_tripwire(monkeypatch):
+    import ctypes
+    import threading
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Reached native library or listener thread")
+
+    monkeypatch.setattr(ctypes, 'WinDLL', forbidden, raising=False)
+    monkeypatch.setattr(threading.Thread, 'start', forbidden)
+
+
+def test_offline_pnp_at_collection(native_tripwire):
+    assert usb_ids() is None
+    assert web_ids() is None
+
+
+def test_offline_raw_input(native_tripwire):
+    watch = KeyWatch(lambda key: pytest.fail("unexpected key"))
+    assert watch.start() == watch.ok == (os.name == 'nt')
+    assert watch._thread is None
+    watch.stop()
+    assert not watch.ok
+
+
+def test_offline_macro_input(native_tripwire):
+    windows = Windows()
+    with pytest.raises(AssertionError, match='SendInput'):
+        windows.send([])
+    with pytest.raises(AssertionError, match='GetAsyncKeyState'):
+        windows.held(0)
+
+
+def test_offline_desktop(native_tripwire):
+    with pytest.raises(AssertionError, match='Desktop'):
+        Desktop()
 
 
 def test_the_profile_is_a_temporary_one():

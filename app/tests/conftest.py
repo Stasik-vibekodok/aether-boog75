@@ -28,6 +28,53 @@ if getattr(sys.modules.get('hid'), '__file__', None) or 'hid' not in sys.modules
     sys.modules['hid'] = _hid
 
 
+# Install before collection, including imports by value in boog75_web.
+import boog75_update
+from boog75_keys import KeyWatch
+import boog75_macros
+from boog75_screen import Desktop
+
+
+def _start(watch):
+    watch.ok = os.name == 'nt'
+    return watch.ok
+
+
+def _stop(watch):
+    watch.ok = False
+    watch._down.clear()
+    watch._ours.clear()
+
+
+def _forbid(name):
+    def denied(*args, **kwargs):
+        raise AssertionError(f'{name} forbidden in offline tests')
+    return denied
+
+
+_read_ids = boog75_update.usb_ids
+boog75_update.usb_ids = lambda: None
+KeyWatch.start = _start
+KeyWatch.stop = _stop
+KeyWatch._listen = _forbid('Raw Input')
+boog75_macros._user32 = lambda: None
+boog75_macros.Windows.send = _forbid('SendInput')
+boog75_macros.Windows.held = _forbid('GetAsyncKeyState')
+Desktop._open = _forbid('Desktop')
+
+
+@pytest.fixture
+def simulated_usb_ids(monkeypatch):
+    """Exercise the real parser only with a synthetic Configuration Manager."""
+    import ctypes
+    from unittest.mock import Mock
+
+    cm = Mock()
+    monkeypatch.setattr(boog75_update, 'os', types.SimpleNamespace(name='nt'))
+    monkeypatch.setattr(ctypes, 'WinDLL', lambda name: cm, raising=False)
+    return _read_ids, cm
+
+
 @pytest.fixture(autouse=True)
 def offline_autostart(monkeypatch):
     """Only the tray sees this registry. No user startup entry, no real writes."""

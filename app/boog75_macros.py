@@ -12,6 +12,7 @@ import os
 import threading
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import boog75_light
 from boog75_codes import LOUDER, NAMES, OFF, SCAN, TARGETS
@@ -135,6 +136,16 @@ class Windows:
         return self.user is not None and bool(self.user.GetAsyncKeyState(code) & 0x8000)
 
 
+class MacroPlan(NamedTuple):
+    signs: dict
+    additions: list
+    previous: list
+
+    @property
+    def names(self):
+        return [m['name'] for m in self.additions]
+
+
 class Macros:
     def __init__(self, light, path=None, windows=None, clock=time.monotonic, sleep=time.sleep):
         self.light, self.clock, self.sleep = light, clock, sleep
@@ -206,8 +217,8 @@ class Macros:
             number = self.put(dict(what, name=NAMES[code][0] + (', while held' if held else ''), gap=70), taken=taken)
             return next(m['sign'] for m in self.list if m['id'] == number), number
 
-    def bring(self, saved, taken=(), look=False):
-        """For the macros of a profile: {sign there: sign here}, names of those that are not here any more, and their new numbers. With `look` nothing is added.
+    def plan(self, saved, taken=()):
+        """Resolve signs and the exact macros to add without changing the local list.
         All profiles share the macros: one with the same sign and name was changed later and stays as it is now. `taken` as in `put`."""
         def what(m): return {k: v for k, v in m.items() if k not in ('id', 'sign')}
         with self._lock:
@@ -224,14 +235,21 @@ class Macros:
             for m in sorted(new, key=lambda m: m['sign'] not in free):          # those that can keep their sign choose first
                 here[m['sign']] = m['sign'] if m['sign'] in free else free[0]
                 free.remove(here[m['sign']])
-            names, first = [m['name'] for m in new], max((m['id'] for m in self.list), default=0) + 1
-            if look or not new:
-                return here, names, []
+            return MacroPlan(here, [dict(m, sign=here[m['sign']]) for m in new], list(self.list))
+
+    def bring(self, plan):
+        """Install the reviewed additions before their signs are assigned to keys."""
+        with self._lock:
+            if self.list != plan.previous:
+                raise IOError('Profile or keyboard changed; review again')
+            if not plan.additions:
+                return []
+            first = max((m['id'] for m in self.list), default=0) + 1
             before = list(self.list)
-            self.list = [*self.list, *(dict(id=first + i, **dict(m, sign=here[m['sign']])) for i, m in enumerate(new))]
+            self.list = [*self.list, *(dict(id=first + i, **m) for i, m in enumerate(plan.additions))]
             self._store(before)
         self.listen()
-        return here, names, list(range(first, first + len(new)))
+        return list(range(first, first + len(plan.additions)))
 
     def drop(self, number):
         with self._lock:

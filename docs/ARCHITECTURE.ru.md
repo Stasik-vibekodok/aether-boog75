@@ -78,14 +78,19 @@ sequenceDiagram
 
 | API / JSX | Python | Ответственность |
 |---|---|---|
-| read, apply / presets | distances | Сверка заданных Press/Release с реальной таблицей. |
+| read, apply / presets | distances, drivers/boog75.py | При ошибке apply передаёт в окно результат записи порогов в поле outcome. Сверка заданных Press/Release с реальной таблицей. |
+| points_read, снимок, предпросмотр профиля | Points.read | Чтение RAM без APV1 SET. Отложенное восстановление остаётся на следующий разрешённый опрос. |
 | points_set, fine_set, crt_set / fine, crt | points, app/apv1_codec.py | Кодирование первого нажатия, адаптивных зон, нижней мёртвой зоны и Continuous RT. Автовозврат разрешённых параметров RAM при включённой опции. |
+| retry_local_save | distances, firmware | Повтор сохранения из памяти. Флаги unsaved доступны через safety_status. Обмена с клавиатурой нет. |
 | calibration | calibration | Этапы замера, промежуточные диапазоны и возврат через опрос Points. |
 | remap_keys, layers_write / remap | codes, layers | Каталог действий, основная карта и история записи Fn. |
 | bindings_apply | bindings, dks, extra, socd | Управляемые слоты и журнал, действия по глубине, Mod Tap / Toggle, пары противоположных клавиш. |
 | macros_put / macros | macros, keys | Метки F14–F24, наблюдение Raw Input и воспроизведение через Windows SendInput. |
-| preview_full_profile, apply_full_profile | profiles, full_profiles, profile_pc | Локальные наборы и импорт/экспорт. Полный профиль проверяет данные ПК, показывает разницу, требует токен и подтверждение, фиксирует этапы для восстановления. |
+| preview_full_profile, apply_full_profile | profiles, full_profiles, profile_pc, macros | Локальные наборы и импорт/экспорт. Полный профиль проверяет данные ПК, показывает разницу, требует токен и подтверждение, фиксирует этапы для восстановления. |
+| read / Boog75Preview | app.jsx | Повтор чтения относится к одному обновлению. Ручная команда, новое обновление или размонтирование компонента отменяет таймер. |
+| key_depth, disconnect / Boog75Depth, Boog75Live | web, light | Оба экрана прекращают опрос. LightService блокирует поздние запросы и чтение при нажатии до успешного read. |
 | light_set, light_frame / light, depth, areas | light, shows, stock, screen | Сеанс и смешивание, расчёт кадров, имитация штатных режимов, отдельный захват Desktop Duplication. Предпросмотр получает подтверждённые кадры или пример. |
+| usb_trace_report, diagnostic_snapshot | web, usb.shareable | Вложенные данные очищаются в отдельной копии. Путь к файлу передаётся окну отдельно в usb_path. |
 | safety_status, update_prepare / firmware | firmware, update, usb | Опознание файла, снимки, присутствие USB и диагностика отчётов. |
 | typing_add, lonely_status / lonely | typing, lonely | Сводные счётчики и опциональные события одиночных нажатий. |
 

@@ -3518,30 +3518,50 @@
       [auto, setAuto] = React.useState(false);
     const lock = React.useRef(false),
       alive = React.useRef(true);
+    const measuring = React.useRef(false),
+      cancelPending = React.useRef(false);
     const active = ['rest', 'hold', 'release'].includes(s.stage);
     async function run(action, key = null) {
+      if (action === 'cancel') {
+        if (!measuring.current) return;
+        if (lock.current) {
+          cancelPending.current = true;
+          return;
+        }
+        measuring.current = false;
+      }
+      if (action === 'sample' && !measuring.current) return;
       if (lock.current) return;
+      if (action === 'start') measuring.current = true;
       lock.current = true;
       try {
         const r = await window.pywebview.api.calibration(action, key, auto);
-        if (alive.current) {
+        if (alive.current && !cancelPending.current) {
+          measuring.current = ['rest', 'hold', 'release'].includes(r.stage);
           set(r);
           if (['open', 'save', 'reset'].includes(action)) setAuto(!!r.auto);
         }
       } catch {
-        if (alive.current) set({
+        if (alive.current && !cancelPending.current) set({
           stage: 'error'
         });
       } finally {
         lock.current = false;
+        if (cancelPending.current) {
+          cancelPending.current = false;
+          await run('cancel');
+        }
       }
     }
     React.useEffect(() => {
       alive.current = true;
       run('open');
+      const stop = () => run('cancel');
+      window.addEventListener('blur', stop);
       return () => {
         alive.current = false;
-        window.pywebview?.api?.calibration?.('cancel');
+        window.removeEventListener('blur', stop);
+        stop();
       };
     }, []);
     React.useEffect(() => {
@@ -3551,15 +3571,10 @@
         e.preventDefault();
         e.stopImmediatePropagation();
       };
-      const stop = () => {
-        if (!lock.current) run('cancel');
-      };
       window.addEventListener('keydown', block, true);
-      window.addEventListener('blur', stop);
       return () => {
         clearTimeout(timer);
         window.removeEventListener('keydown', block, true);
-        window.removeEventListener('blur', stop);
       };
     }, [s]);
     const msg = {
@@ -4554,7 +4569,7 @@
     tx
   }) {
     const [sure, setSure] = useState(null),
-      name = n => n === 'other' ? tx('another', 'другая') : n;
+      name = n => n === 'unknown' ? tx('Unknown', 'Не определена') : n === 'other' ? tx('another', 'другая') : n;
     const heads = [tx('Firmware', 'Прошивка'), tx('Characters', 'Знаков'), tx('Extra', 'Лишние'), tx('Missing', 'Пропавшие'), tx('Wrong', 'Не те'), tx('Twice', 'Двойные'), tx('Extra right after a key beside it', 'Лишняя сразу после соседней'), tx('All for 1000 characters', 'Всего на 1000 знаков'), ''];
     return /*#__PURE__*/React.createElement("div", {
       className: "mt-3 border-t border-[var(--line)] pt-3",
@@ -6539,6 +6554,7 @@
   function Boog75Live({
     lang,
     busy,
+    depthPaused,
     buttonClass,
     cardClass,
     layout,
@@ -6554,13 +6570,22 @@
       paused = useRef(busy);
     paused.current = busy;
     useEffect(() => {
+      if (depthPaused) {
+        setError('');
+        return;
+      }
       if (!on) return;
       let alive = true,
         timer = 0;
       const poll = async () => {
         let wait = 75;
-        if (document.hidden || paused.current) wait = 500;else try {
-          const r = await window.pywebview.api.key_depth();
+        if (document.hidden || paused.current) wait = 500;else {
+          let r;
+          try {
+            r = await window.pywebview.api.key_depth();
+          } catch {
+            r = null;
+          }
           if (!alive) return;
           if (r?.ok) {
             setDepths(r.depths);
@@ -6569,11 +6594,9 @@
           } else {
             setDepths(null);
             setActs(null);
-            setError(tx('The keyboard does not send its depth. Trying again…', 'Клавиатура не присылает глубину. Пробую ещё раз…'));
+            setError(tx('No current depth reading. Trying again…', 'Нет свежего замера глубины. Пробую ещё раз…'));
             wait = 1000;
           }
-        } catch {
-          wait = 1000;
         }
         if (alive) timer = setTimeout(poll, wait);
       };
@@ -6583,8 +6606,13 @@
         clearTimeout(timer);
         setDepths(null);
         setActs(null);
+        setError('');
       };
-    }, [on]);
+    }, [on, depthPaused]);
+    if (depthPaused) return /*#__PURE__*/React.createElement("section", {
+      className: cardClass,
+      "data-testid": "live-card"
+    }, /*#__PURE__*/React.createElement("h2", null, tx('Live depth', 'Глубина вживую')), /*#__PURE__*/React.createElement("p", null, tx('Connect to resume depth readings.', 'Подключите клавиатуру, чтобы возобновить чтение глубины.')));
     const name = i => {
       const k = layout.find(k => Number(k.index) === i);
       return k ? window.AetherBoog75Key.name(k) : '#' + i;
@@ -6639,7 +6667,7 @@
       }, name(i)), /*#__PURE__*/React.createElement("span", {
         className: "font-mono text-sm",
         "data-testid": 'live-' + i
-      }, (v / 10).toFixed(1)));
+      }, depths ? (v / 10).toFixed(1) : '—'));
     }), !chosen.length && /*#__PURE__*/React.createElement("p", {
       className: "text-sm"
     }, tx('Choose keys above.', 'Выберите клавиши выше.'))), on && acts?.keys && /*#__PURE__*/React.createElement(window.AetherBoog75LastPress, {
@@ -6691,7 +6719,7 @@
       [connected, setConnected] = useState(false);
     const [status, setStatus] = useState('Connect your BOOG75 and click Read keyboard.');
     const [confirm, setConfirm] = useState(false);
-    const [applyError, setApplyError] = useState('');
+    const [applyError, setApplyError] = useState(null);
     const [themeOpen, setThemeOpen] = useState(false);
     const [tab, setTab] = useState('quick'),
       [menu, setMenu] = useState(false),
@@ -6731,7 +6759,8 @@
       [newProfileName, setNewProfileName] = useState('');
     const [profileText, setProfileText] = useState(''),
       [diagnosticText, setDiagnosticText] = useState('');
-    const [usbText, setUsbText] = useState('');
+    const [usbText, setUsbText] = useState(''),
+      [usbPath, setUsbPath] = useState('');
     const [version, setVersion] = useState(null),
       [keymap, setKeymap] = useState([]);
     const [remapOptions, setRemapOptions] = useState([]),
@@ -6796,6 +6825,7 @@
     const writesHardware = new Set(['apply', 'apply_rgb', 'load_profile', 'apply_full_profile', 'recover_full_profile', 'remap_keys', 'undo_remap', 'socd_apply', 'socd_clear', 'dks_apply', 'dks_clear', 'mt_apply', 'toggle_apply', 'extra_clear', 'bindings_apply', 'bindings_remove', 'bindings_switch', 'bindings_recover', 'points_set', 'fine_set', 'crt_set', 'distances_restore', 'layers_write', 'layers_undo', 'layers_back']);
     const running = useRef(false);
     const autoCancelled = useRef(false);
+    const [depthPaused, setDepthPaused] = useState(false);
     const effects = ['Spectrum cycle', 'Static', 'Left-right wave', 'Breathing', 'Snake', 'Magnetic radiation', 'Rotation'];
     const patchRgb = (k, v) => {
       setRgb(old => ({
@@ -6917,8 +6947,9 @@
       running.current = true;
       setBusy(true);
       setConfirm(false);
-      setApplyError('');
       setProfileMatch(null);
+      let applyOutcome = 'not_started';
+      setApplyError(old => old?.outcome === 'unknown' || old?.outcome === 'verified' ? old : null);
       if (writesHardware.has(name)) setActiveProfile(p => p && {
         ...p,
         changed: true
@@ -6927,7 +6958,10 @@
       try {
         const api = window.pywebview?.api;
         if (typeof api?.[name] !== 'function') throw Error('Native bridge is not ready. Use START-BOOG75.bat.');
+        if (name === 'apply') applyOutcome = 'unknown'; // the bridge can lose a reply after delivery
         const r = await api[name](...args, ...(['bindings_apply', 'bindings_remove', 'bindings_recover'].includes(name) ? [true] : []));
+        if (r?.ok && r.keys) setApplyError(null);
+        if (name === 'apply') applyOutcome = r?.ok ? 'verified' : r?.outcome || 'unknown';
         if (name === 'points_set' || name === 'points_read' || name === 'fine_set' || name === 'crt_set') {
           if (!r?.ok) {
             setPoints(null);
@@ -7007,8 +7041,11 @@
           return true;
         }
         if (!r?.ok) {
-          if (name === 'apply') setApplyError(r?.error || 'Unknown device error');
           if (r?.local_guard) {
+            if (name === 'apply') setApplyError({
+              outcome: applyOutcome,
+              error: r.error
+            });
             setStatus(r.error);
             return false;
           }
@@ -7092,11 +7129,13 @@
         }
         if (name === 'usb_trace_report') {
           setUsbText(r.usb_text);
-          setStatus(r.usb_path ? 'USB trace saved: ' + r.usb_path : 'USB trace collected; copy the JSON below.');
+          setUsbPath(r.usb_path);
+          setStatus(r.usb_path ? tx('USB trace saved.', 'Журнал USB сохранён.') : 'USB trace collected; copy the JSON below.');
           return true;
         }
         if (name === 'diagnostic_snapshot') {
           setDiagnosticText(r.diagnostic_text);
+          setUsbPath(r.usb_path);
           setStatus(r.diagnostic_complete ? 'Diagnostic snapshot complete. No settings written.' : 'Partial diagnostic snapshot. Review errors in the report.');
           return;
         }
@@ -7141,6 +7180,10 @@
         setStatus(['apply', 'distances_restore'].includes(name) ? r.backup ? `Verified all 81 keys. Backup: ${r.backup}` : 'No changes needed.' : name === 'disconnect' ? 'Disconnected.' : 'Read complete · 81 keys.');
         return true;
       } catch (e) {
+        if (name === 'apply') setApplyError({
+          outcome: applyOutcome,
+          error: String(e.message || e)
+        });
         if (name.startsWith('points_')) {
           setPoints(null);
           setStatus(String(e.message || e));
@@ -7201,10 +7244,19 @@
         setBusy(false);
       }
     };
-    // A manual action cancels startup retries, including a deliberate disconnect.
-    const call = (name, ...args) => {
+    // A manual action cancels startup retries and the current update's pending read.
+    const updateRetry = useRef(null);
+    const cancelUpdateRetry = () => {
+      clearTimeout(updateRetry.current?.timer);
+      updateRetry.current = null;
+    };
+    const call = async (name, ...args) => {
       autoCancelled.current = true;
-      return invoke(name, ...args);
+      cancelUpdateRetry();
+      if (name === 'disconnect') setDepthPaused(true);
+      const ok = await invoke(name, ...args);
+      if (name === 'read' && ok) setDepthPaused(false);
+      return ok;
     };
     useEffect(() => {
       if (!autoConnect) return;
@@ -7276,9 +7328,25 @@
         forget();
         setStatus('');
       }
-      if (!now && (before || missed)) invoke('read').then(ok => {
-        if (!ok) setTimeout(() => invoke('read'), 3000);
+      if (now || !(before || missed)) return;
+      // Check identity both after the first read and when an already queued timer runs.
+      const retry = {
+        timer: null
+      };
+      updateRetry.current = retry;
+      invoke('read').then(ok => {
+        if (updateRetry.current !== retry) return;
+        if (ok) {
+          updateRetry.current = null;
+          return;
+        }
+        retry.timer = setTimeout(() => {
+          if (updateRetry.current !== retry) return;
+          updateRetry.current = null;
+          invoke('read');
+        }, 3000);
       });
+      return cancelUpdateRetry;
     }, [update?.state, update?.times]);
     const toggle = i => {
       if (busy) return;
@@ -7524,7 +7592,7 @@
     const howto = tx('Click a key to choose it. Draw a frame with the mouse to choose several, it may begin beside the keyboard as well. With Ctrl or Shift it adds to the choice. Escape clears the choice. A double click on W, A, S or D chooses these four, on an arrow all arrows, on any other key all keys except them, the space bar and Esc. With Shift it chooses all keys with the same setting. The stronger the colour of a key, the more sensitive it is.', 'Щелчок выбирает клавишу. Рамкой мыши можно выбрать сразу несколько, начинать её можно и рядом с клавиатурой. С Ctrl или Shift она добавляет к выбранным. Escape снимает выбор. Двойной щелчок по W, A, S или D выбирает эти четыре клавиши, по стрелке все стрелки, по любой другой клавише все, кроме них, пробела и Esc. С Shift он выбирает все клавиши с такой же настройкой. Чем сильнее окрашена клавиша, тем она чувствительнее.');
     const dirty = presetMoves || selected.size > 0 && [...selected].some(i => {
       const k = map[i];
-      return k && (triggerMode !== null && k.mode !== triggerMode || writeMake && valid(make) && Number(make) !== k.make || writeRelease && valid(release) && Number(release) !== k.break);
+      return k && (triggerMode !== null && k.mode !== triggerMode || writeMake && (!valid(make) || Number(make) !== k.make) || writeRelease && (!valid(release) || Number(release) !== k.break));
     });
     const resetDraft = () => {
       const m = actualModes.length === 1 ? actualModes[0] : null,
@@ -7537,7 +7605,9 @@
         setRelease(pair[1]);
       }
     };
-    const setDistance = (setValue, v) => {
+    const setDistance = (setValue, text) => {
+      const v = text.replace(',', '.');
+      setConfirm(false);
       setStagedPreset(null);
       if (split || fixed) setValue(v);else {
         setMake(v);
@@ -7579,14 +7649,21 @@
     }), /*#__PURE__*/React.createElement("input", {
       "aria-label": t(label) + tx(' value', ' — значение'),
       className: "a2-num font-mono",
-      type: "number",
-      min: low,
-      max: fixed ? "3.4" : "4",
-      step: "0.1",
-      value: value,
+      type: "text",
+      inputMode: "decimal",
+      "aria-invalid": !valid(value),
+      value: boog75Num(lang, value),
       disabled: !enabled || busy,
-      onChange: e => setDistance(setValue, e.target.value)
-    }), " ", t("mm")), /*#__PURE__*/React.createElement("div", {
+      onChange: e => setDistance(setValue, e.target.value),
+      onKeyDown: e => {
+        if (!valid(value) || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        const next = Number(value) * 10 + (e.key === 'ArrowUp' ? 1 : -1);
+        if (next >= Number(low) * 10 && next <= (fixed ? 34 : 40)) setDistance(setValue, (next / 10).toFixed(1));
+      }
+    }), " ", t("mm")), enabled && !valid(value) && /*#__PURE__*/React.createElement("p", {
+      className: "text-xs text-amber-400 mt-1"
+    }, tx('Use a decimal point or comma and a step of 0.1 mm.', 'Используйте точку или запятую и шаг 0,1 мм.')), /*#__PURE__*/React.createElement("div", {
       className: "a2-ends mt-1",
       style: {
         marginRight: 120
@@ -7600,6 +7677,7 @@
     const live = /*#__PURE__*/React.createElement(Boog75Live, {
       lang: lang,
       busy: busy,
+      depthPaused: depthPaused,
       buttonClass: buttonClass,
       cardClass: cardClass,
       layout: layout,
@@ -7684,6 +7762,7 @@
         }
       }
     })), pairOfSliders.map(r => distance(...r))), fixedError);
+    const applyNotice = applyError && (applyError.outcome === 'not_started' ? tx('Not written.', 'Не записано.') : applyError.outcome === 'restored' ? tx('Original values restored and verified.', 'Исходные значения восстановлены и проверены.') : applyError.outcome === 'verified' ? tx('Write verified. A later step failed. Use “Connect / Read” to refresh the values.', 'Запись подтверждена. Ошибка на следующем этапе. Нажмите «Подключить / считать», чтобы обновить значения.') : tx('Write unconfirmed. Changes may be partial. Use “Connect / Read” to check the keyboard.', 'Запись не подтверждена. Изменения могли примениться частично. Нажмите «Подключить / считать», чтобы проверить значения в клавиатуре.'));
     const applyBar = /*#__PURE__*/React.createElement("section", {
       className: "a2-apply",
       "data-testid": "apply-bar"
@@ -7692,11 +7771,11 @@
     }, tx('The selection has an unread key or an unsupported mode. Writing is blocked.', 'Среди выбранных есть непрочитанная клавиша или неизвестный режим. Запись запрещена.')), applyError && /*#__PURE__*/React.createElement("p", {
       role: "alert",
       className: "text-sm mb-2 text-red-400"
-    }, /*#__PURE__*/React.createElement("b", null, tx('Not written. ', 'Не записано. ')), boog75Status(lang, applyError)), /*#__PURE__*/React.createElement("div", {
+    }, /*#__PURE__*/React.createElement("b", null, applyNotice), " ", boog75Status(lang, applyError.error)), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap items-center gap-3"
     }, /*#__PURE__*/React.createElement("p", {
       className: "text-sm flex-1 min-w-[240px]"
-    }, /*#__PURE__*/React.createElement("b", null, !selected.size ? tx('No keys selected', 'Клавиши не выбраны') : dirty ? tx('Not written to the keyboard yet', 'Ещё не записано в клавиатуру') : tx('Same as in the keyboard', 'Как в клавиатуре')), selected.size > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, " \xB7 ", tx('keys', 'клавиш'), ": ", selected.size, " \xB7 ", writeMake ? `${t(fixed ? 'Actuation Point' : 'Press')} ${boog75Num(lang, make)}` : t('Press unchanged'), " \xB7 ", writeRelease ? `${t(fixed ? 'Release Point' : 'Release')} ${boog75Num(lang, release)}` : t('Release unchanged'), changingMode ? ` · ${t(triggerMode === 1 ? 'RT Off' : 'RT On')}` : '')), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("b", null, !selected.size ? tx('No keys selected', 'Клавиши не выбраны') : applyError ? tx('Requested values', 'Заданные значения') : dirty ? tx('Not written to the keyboard yet', 'Ещё не записано в клавиатуру') : tx('Same as in the keyboard', 'Как в клавиатуре')), selected.size > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, " \xB7 ", tx('keys', 'клавиш'), ": ", selected.size, " \xB7 ", writeMake ? `${t(fixed ? 'Actuation Point' : 'Press')} ${boog75Num(lang, make)}` : t('Press unchanged'), " \xB7 ", writeRelease ? `${t(fixed ? 'Release Point' : 'Release')} ${boog75Num(lang, release)}` : t('Release unchanged'), changingMode ? ` · ${t(triggerMode === 1 ? 'RT Off' : 'RT On')}` : '')), /*#__PURE__*/React.createElement("button", {
       className: buttonClass,
       disabled: busy || !dirty && triggerMode === null && !stagedPreset,
       onClick: resetDraft
@@ -7944,7 +8023,18 @@
     }, writeLock && /*#__PURE__*/React.createElement("div", {
       role: "alert",
       className: "rounded-xl border border-red-500/60 bg-red-500/10 p-3 text-sm"
-    }, /*#__PURE__*/React.createElement("strong", null, tx('Write Lock — hardware writes blocked', 'Блокировка записи: клавиатура не меняется')), /*#__PURE__*/React.createElement("p", null, writeLock), /*#__PURE__*/React.createElement("p", null, table?.broken ? tx('Reading still works. What to do is written below.', 'Чтение продолжает работать. Что делать, написано ниже.') : tx('Reading still works. Check the keyboard in the stock configurator before restarting. Disconnect does not clear this lock.', 'Чтение продолжает работать. Перед перезапуском проверьте клавиатуру в штатном конфигураторе. Отключение эту блокировку не снимает.'))), tableCard, /*#__PURE__*/React.createElement(window.AetherBoog75UpdateBanner, {
+    }, /*#__PURE__*/React.createElement("strong", null, tx('Write Lock — hardware writes blocked', 'Блокировка записи: клавиатура не меняется')), /*#__PURE__*/React.createElement("p", null, writeLock), /*#__PURE__*/React.createElement("p", null, table?.broken ? tx('Reading still works. What to do is written below.', 'Чтение продолжает работать. Что делать, написано ниже.') : tx('Reading still works. Check the keyboard in the stock configurator before restarting. Disconnect does not clear this lock.', 'Чтение продолжает работать. Перед перезапуском проверьте клавиатуру в штатном конфигураторе. Отключение эту блокировку не снимает.'))), (table?.unsaved || firmware?.unsaved) && /*#__PURE__*/React.createElement("section", {
+      role: "alert",
+      "data-testid": "local-unsaved",
+      className: cardClass,
+      style: {
+        borderColor: '#d99a2b'
+      }
+    }, /*#__PURE__*/React.createElement("h2", null, tx('Changes not saved on this PC', 'Изменения не сохранены на компьютере')), table?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The local copy of Press and Release is out of date.', 'Локальная копия порогов Press и Release не обновлена.')), firmware?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The firmware label is only in memory.', 'Название прошивки осталось только в памяти программы.')), /*#__PURE__*/React.createElement("p", null, tx('Check free space and folder permissions. Retrying only saves local files.', 'Проверьте свободное место и права на запись в папку. Повторное сохранение затронет только файлы на компьютере.')), /*#__PURE__*/React.createElement("button", {
+      className: buttonClass + ' mt-2',
+      disabled: busy,
+      onClick: () => work('retry_local_save')
+    }, tx('Retry saving', 'Повторить сохранение'))), tableCard, /*#__PURE__*/React.createElement(window.AetherBoog75UpdateBanner, {
       lang: lang,
       update: update,
       busy: busy,
@@ -8700,6 +8790,7 @@
       cardClass: cardClass,
       buttonClass: buttonClass
     })), tab === 'depth' && /*#__PURE__*/React.createElement(window.AetherBoog75Depth, {
+      paused: depthPaused,
       buttonClass: buttonClass,
       cardClass: cardClass,
       lang: lang,
@@ -8796,7 +8887,13 @@
       className: buttonClass + ' mt-3',
       disabled: busy,
       onClick: () => call('usb_trace_report')
-    }, lang === 'ru' ? 'Экспорт USB-трассировки' : 'Export USB trace'), usbText && /*#__PURE__*/React.createElement("textarea", {
+    }, lang === 'ru' ? 'Экспорт USB-трассировки' : 'Export USB trace'), " ", usbPath && /*#__PURE__*/React.createElement("p", {
+      className: "mt-2 text-xs break-all",
+      "data-testid": "usb-local-path",
+      style: {
+        userSelect: 'text'
+      }
+    }, tx('Local USB log', 'Локальный журнал USB'), " \xB7 ", usbPath), usbText && /*#__PURE__*/React.createElement("textarea", {
       "aria-label": "USB trace JSON",
       readOnly: true,
       rows: 10,

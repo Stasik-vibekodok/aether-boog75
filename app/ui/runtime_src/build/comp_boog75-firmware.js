@@ -5,7 +5,7 @@
     useEffect
   } = React;
   const say = lang => (en, ru) => lang === 'ru' ? ru : en;
-  const nameOf = (n, tx) => n === 'other' ? tx('another one, or I do not know', 'другая или не знаю') : n;
+  const nameOf = (n, tx) => n === 'unknown' ? tx('Unknown', 'Не определена') : n === 'other' ? tx('another one, or I do not know', 'другая или не знаю') : n;
   const when = (at, lang) => at ? new Date(at).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB', {
     day: '2-digit',
     month: '2-digit',
@@ -100,18 +100,21 @@
       value: pick,
       disabled: busy,
       onChange: e => setPick(e.target.value)
-    }, firmware.names.map(n => /*#__PURE__*/React.createElement("option", {
+    }, pick === 'unknown' && /*#__PURE__*/React.createElement("option", {
+      disabled: true,
+      value: "unknown"
+    }, nameOf('unknown', tx)), firmware.names.map(n => /*#__PURE__*/React.createElement("option", {
       key: n,
       value: n
     }, nameOf(n, tx)))), /*#__PURE__*/React.createElement("button", {
       type: "button",
       className: "a2-btn go",
-      disabled: busy,
+      disabled: busy || pick === 'unknown',
       onClick: () => onSave(pick, true)
     }, tx('Save and show what has changed', 'Сохранить и показать, что изменилось')), /*#__PURE__*/React.createElement("button", {
       type: "button",
       className: "a2-btn",
-      disabled: busy,
+      disabled: busy || pick === 'unknown',
       onClick: () => onSave(pick, false)
     }, tx('Only save', 'Только сохранить'))));
   }
@@ -273,7 +276,7 @@
       reader.onload = () => run(() => work('update_file', f.name, String(reader.result).split(',')[1] || ''), r => setFile(r.file));
       reader.readAsDataURL(f);
     };
-    const [grade, text] = file ? verdict(file, firmware?.name, tx) : [],
+    const [grade, text] = file ? verdict(file, firmware?.uncertain ? null : firmware?.name, tx) : [],
       free = !update?.state;
     return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
       className: "a2-head"
@@ -285,7 +288,14 @@
       className: "text-sm"
     }, tx('Aether installs nothing by itself. It saves your settings, checks the file, steps aside while your firmware program works, and then shows what has changed.', 'Сам Aether ничего не прошивает. Он сохраняет настройки, проверяет файл, не мешает программе прошивки и потом показывает, что изменилось.')), /*#__PURE__*/React.createElement("p", {
       className: "mt-2 text-sm"
-    }, tx('Both R139 and R140 report 139. Choose the version manually only if you know which one is installed. Checking a file does not change the keyboard.', 'R139 и R140 сообщают один и тот же номер 139. Укажите версию вручную, только если точно знаете, какая установлена. Проверка файла не меняет прошивку клавиатуры.')), /*#__PURE__*/React.createElement("div", {
+    }, tx('Both R139 and R140 report 139. Choose the version manually only if you know which one is installed. Checking a file does not change the keyboard.', 'R139 и R140 сообщают один и тот же номер 139. Укажите версию вручную, только если точно знаете, какая установлена. Проверка файла не меняет прошивку клавиатуры.')), firmware && /*#__PURE__*/React.createElement("p", {
+      className: "mt-2 text-sm",
+      "data-testid": "firmware-source"
+    }, firmware.uncertain ? tx('The saved label may belong to a different keyboard. Until you confirm it, new snapshots and typing statistics use Unknown.', 'Сохранённая метка может относиться к другой клавиатуре. До подтверждения в новых снимках и статистике версия будет отмечена как неопределённая.') : firmware.source === 'device' ? tx('Version reported by the keyboard.', 'Номер получен от клавиатуры.') : firmware.source === 'manual' ? tx('Version selected manually.', 'Версия указана вручную.') : tx('No firmware number received.', 'Номер прошивки не получен.')), firmware?.uncertain && /*#__PURE__*/React.createElement("button", {
+      className: buttonClass + ' mt-2',
+      disabled: busy,
+      onClick: () => run(() => work('firmware_say', firmware.name))
+    }, tx('Confirm saved label', 'Подтвердить сохранённую метку')), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap items-center gap-2 mt-3"
     }, /*#__PURE__*/React.createElement("label", {
       className: "text-sm flex flex-wrap items-center gap-2"
@@ -298,7 +308,10 @@
         setPick(e.target.value);
         run(() => work('firmware_say', e.target.value));
       }
-    }, (firmware?.names || []).map(n => /*#__PURE__*/React.createElement("option", {
+    }, pick === 'unknown' && /*#__PURE__*/React.createElement("option", {
+      disabled: true,
+      value: "unknown"
+    }, nameOf('unknown', tx)), (firmware?.names || []).map(n => /*#__PURE__*/React.createElement("option", {
       key: n,
       value: n
     }, nameOf(n, tx))))))), error && /*#__PURE__*/React.createElement("p", {

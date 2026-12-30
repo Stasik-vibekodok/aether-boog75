@@ -90,9 +90,24 @@ def test_the_pc_stays_awake_only_during_an_update(bus):
     u = bus.updates(); u.LOOK_S = .005; bus.awake.clear(); u.start(); u.hold(); until(lambda: bus.awake == [True]); u.stop(); assert bus.awake == [True, False]
 
 
-def test_the_real_list_of_windows_opens_nothing():
-    """Read from the Plug and Play manager. The code has no call that opens a device."""
-    names = U.usb_ids(); assert names is None or all(n.startswith('USB\\') and n == n.upper() for n in names)
+def test_simulated_windows_list_opens_nothing(simulated_usb_ids):
+    read_ids, cm = simulated_usb_ids
+    data = '\0'.join(KEYBOARD).lower() + '\0\0'
+
+    def fill(bus, buffer, size, flags):
+        assert bus == 'USB' and flags == 0x101
+        buffer[:len(data)] = data
+        return 0
+
+    def measure(size, bus, flags):
+        size._obj.value = len(data)
+        return 0
+
+    cm.CM_Get_Device_ID_List_SizeW.side_effect = measure
+    cm.CM_Get_Device_ID_ListW.side_effect = fill
+    assert read_ids() == KEYBOARD
+    cm.CM_Get_Device_ID_List_SizeW.side_effect = [1]
+    assert read_ids() is None
     code = inspect.getsource(U); assert not re.search(r'CreateFile|import hid|HidD_|\.open\(|WriteFile', code)
 
 
@@ -192,18 +207,18 @@ def test_prepare_update_ask_compare_restore(pad):
     assert api.points_set([32], 20)['ok'] and api.fine_set(wish(keys=(32,), low=(40,)))['ok']
     want = bytes(dev.raw), dev.map, dev.rgb, list(dev.points)
     r = api.update_prepare(); assert r['ok'], r
-    assert r['update']['state'] == 'prepared' and r['snapshot'] == dict(at=r['snapshot']['at'], firmware='R138', program=r['program'], light=True, bindings=0, points=1, own=2)
+    assert r['update']['state'] == 'prepared' and r['snapshot'] == dict(at=r['snapshot']['at'], firmware='unknown', program=r['program'], light=True, bindings=0, points=1, own=2)
     n = len(dev.writes); assert not dev.opened and not api.read()['ok'] and not api.points_read()['ok'] and len(dev.writes) == n
     kept = json.loads((pad.folder / 'snapshot.json').read_text(encoding='utf-8')); assert {'points.json', 'distances.json'} <= set(kept['files'])
 
-    pad.flash(); s = api.safety_status(); assert s['update']['state'] is None and s['firmware']['ask'] and s['firmware']['guess'] == 'R138'
+    pad.flash(); s = api.safety_status(); assert s['update']['state'] is None and s['firmware']['ask'] and s['firmware']['guess'] == 'unknown'
     pad.api._points.auto = False
     r = api.read(); assert r['ok']; s = api.safety_status(); assert s['table']['reset'] and [k['index'] for k in s['table']['lost']] == [32, 46]
     assert api.firmware_say('R136')['ok']; assert api.read()['ok'] and not api.safety_status()['firmware']['ask'] and api.safety_status()['firmware']['name'] == 'R136'
     assert not api.update_snapshot()['ok'], 'a reset keyboard must not take the place of the good snapshot'
     n = len(dev.writes); r = api.update_compare(); assert r['ok'], r; c = r['changes']
     assert not any(p[2] in (0x18, 0x70, 0x5A, 0x34, 0x60) or p[2] == 0x36 and p[9] == 1 for p in dev.writes[n:]), 'comparing only reads'
-    assert c['firmware'] == 'R138' and not c['same'] and c['parts'] == ['triggers', 'keymap', 'points', 'light']
+    assert c['firmware'] == 'unknown' and not c['same'] and c['parts'] == ['triggers', 'keymap', 'points', 'light']
     assert [(k['index'], k['before'], k['after']) for k in c['triggers']] == [(i, dict(mode=2, make=.1, release=.2), dict(mode=2, make=1., release=1.)) for i in (32, 46)]
     assert [(k['index'], k['before_label'], k['after_label'], k['back']) for k in c['keymap']] == [(12, 'F11', 'F12', True)]
     # A key with a macro sends F24 or the like. The list says the name of the macro, not that sign (owner, 26.12.2026).
@@ -293,7 +308,7 @@ def test_a_damaged_snapshot_is_as_none(pad):
 # ---- the question which firmware it is
 def test_it_is_asked_once_for_every_reset(tmp_path):
     f = F.Firmware(tmp_path / 'f.json'); good, bad = [(FACTORY, ('link', i)) for i in range(6)], [(FACTORY, ('reset', i)) for i in range(6)]
-    assert f.name == 'R138' and not f.ask and not f.path.exists()
+    assert f.name == 'unknown' and not f.ask and not f.path.exists()
     f.note(None, False); f.note(good[0], False); assert not f.ask
     same = (FACTORY, good[0][1]); f.note(same, True); assert not f.ask, 'the keyboard was not away: Fn at work, no other firmware'
     f.note(good[1], False); f.note(bad[0], True); assert f.ask
@@ -306,7 +321,7 @@ def test_it_is_asked_once_for_every_reset(tmp_path):
 
 
 def test_a_damaged_file_with_the_name(tmp_path):
-    for text in ('', '[]', '{"name": "x", "ask": 1}'): (tmp_path / 'f.json').write_text(text); f = F.Firmware(tmp_path / 'f.json'); assert (f.name, f.ask, f.at) == ('R138', False, None)
+    for text in ('', '[]', '{"name": "x", "ask": 1}'): (tmp_path / 'f.json').write_text(text); f = F.Firmware(tmp_path / 'f.json'); assert (f.name, f.ask, f.at) == ('unknown', False, None)
 
 
 # ---- the file
@@ -398,7 +413,8 @@ def test_a_chosen_file(pad, monkeypatch, name, verdict, stop, folder, reference)
 
     def check_known(info):
         assert (info['name'], info['verdict'], info['stop']) == (name, verdict, stop)
-        assert pad.api.update_status()['firmware']['guess'] == ('R138' if stop else name)
+        assert pad.api.update_status()['firmware']['guess'] == ('unknown' if stop else name)
+        assert pad.api.update_status()['firmware']['name'] == 'unknown'
         assert pad.api._firmware.picked == (None if stop else name)
         assert not pad.dev.writes
 

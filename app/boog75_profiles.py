@@ -48,9 +48,12 @@ class Profiles:
         else:self.load_combined(name)
         return data
     def full(self,name):
+        return self.full_parts(name)[0]
+    def full_parts(self,name):
+        """Keep the keyboard and PC settings from the same validated document."""
         data=self.document(name)
         if data['schema'] not in (3,4):raise ValueError('Not a full profile')
-        return hardware(data)
+        return hardware(data),clean(data['pc']) if 'pc' in data else None
     def pc(self,name):
         """The part that lives on the PC, None in a profile of 2.9.1 and older."""
         data=self.document(name)

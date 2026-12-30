@@ -78,14 +78,19 @@ Python names below expand to `app/boog75_NAME.py`, JSX names to `app/ui/runtime_
 
 | API / JSX | Python | Responsibility |
 |---|---|---|
-| read, apply / presets | distances | Compare requested Press/Release with the actual trigger table. |
+| read, apply / presets | distances, drivers/boog75.py | On failure, apply reports the trigger write outcome in the outcome field. Compare requested Press/Release with the actual trigger table. |
+| points_read, snapshot, profile preview | Points.read | Inspect RAM without APV1 SET. A pending restore still runs on the next eligible poll. |
 | points_set, fine_set, crt_set / fine, crt | points, app/apv1_codec.py | Encode first press, adaptive zones, bottom dead zone and Continuous RT. Reapply eligible RAM preferences when auto is enabled. |
+| retry_local_save | distances, firmware | Retry local persistence from memory. safety_status exposes unsaved flags. No keyboard traffic. |
 | calibration | calibration | Measurement state machine, staged spans and restore via Points polling. |
 | remap_keys, layers_write / remap | codes, layers | Action catalogue, base keymap and local record of Fn writes. |
 | bindings_apply | bindings, dks, extra, socd | Managed slots and journal, depth actions, Mod Tap / Toggle, opposing-key policy. |
 | macros_put / macros | macros, keys | F14–F24 markers, Raw Input observation and Windows SendInput playback. |
-| preview_full_profile, apply_full_profile | profiles, full_profiles, profile_pc | Local presets and import/export. Full changes validate PC data, preview differences, require a token and confirmation, checkpoint transitions for recovery. |
+| preview_full_profile, apply_full_profile | profiles, full_profiles, profile_pc, macros | Local presets and import/export. Full changes validate PC data, preview differences, require a token and confirmation, checkpoint transitions for recovery. |
+| read / Boog75Preview | app.jsx | A read retry belongs to one update. Manual commands, a new update or unmounting cancel its timer. |
+| key_depth, disconnect / Boog75Depth, Boog75Live | web, light | Both views stop polling. LightService blocks late polls and press-triggered reads until read succeeds. |
 | light_set, light_frame / light, depth, areas | light, shows, stock, screen | Session and mixing, frame functions, stock simulations, separate Desktop Duplication sampling. Preview uses confirmed frames or a demo. |
+| usb_trace_report, diagnostic_snapshot | web, usb.shareable | Sanitize nested data in a separate copy. The UI receives the file location separately in usb_path. |
 | safety_status, update_prepare / firmware | firmware, update, usb | File recognition, snapshots, USB presence and vendor report diagnostics. |
 | typing_add, lonely_status / lonely | typing, lonely | Aggregate counters and optional isolated key events. |
 

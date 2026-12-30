@@ -370,6 +370,37 @@ function Boog75Light({buttonClass,cardClass,lang}) {
  // Over another effect the board at rest is that other effect.
  const lowest=drawn[0]===shown,fromBase=!!given[shown],sharing=taken.includes(shown),knobsShown=Object.keys(ordinary).filter(k=>sliders[k]&&(k!=='base'||lowest&&!sharing||values.inverted)&&(k!=='fade'||!values.hold));
  const own=light?.paint.find(p=>p.scene===shown),colouring=own&&(drafts[shown]||own);
+ const factory=light?.usual_paint?.[shown];
+ const colourChanged=factory&&colouring&&(colouring.own!==factory.own||colouring.colours.some((c,i)=>c!==factory.colours[i]));
+ const linked=based.list.includes(shown)||!!based.donors[shown];
+ const changed=colourChanged||linked||gainOf(shown)!==100||Object.keys(ordinary).some(k=>values[k]!==ordinary[k])||(shown==='orbit'&&places.join()!==FIRST_PLACE.join());
+ const resetShown=async()=>{
+  // Submit one update. A pending colour-picker event must not undo the reset.
+  const changes={};
+  const flush=(key,timer,queue,setDraft,value)=>{
+   clearTimeout(timer.current);
+   const batch={...queue.current};
+   if(value!==undefined)batch[shown]=value;
+   if(Object.keys(batch).length)changes[key]=batch;
+   queue.current={};
+   setDraft(batch);
+  };
+  flush('paint',paintTimer,unsent,setDrafts,factory);
+  flush('tune',knobTimer,turned,setKnobs,Object.keys(ordinary).length?ordinary:undefined);
+  flush('gains',gainTimer,dimmed,setGains,gainOf(shown)!==100?100:undefined);
+  if(linked){
+   clearTimeout(basedTimer.current);
+   const {[shown]:removed,...donors}=based.donors;
+   changes.based={rest:based.rest,list:based.list.filter(k=>k!==shown)};
+   changes.donors=donors;
+   lastBased.current=null;setDraftBased(null);
+  }
+  if(shown==='orbit'){changes.orbits=FIRST_PLACE;lastPlaces.current=null;setDraftPlaces(null);}
+  await run('light_set',changes);
+  if(alive.current){
+   setDrafts({...unsent.current});setKnobs({...turned.current});setGains({...dimmed.current});
+  }
+ };
  const slider=(k,scene,value,turnTo)=>{const [label,min,max,step,write]=sliderOf(k,scene),name=tx(label);return <div key={scene+k} className="mt-4 text-sm"><div className="a2-fx-row"><span>{name}</span>{ask(name,notes[k])}<span data-testid={'light-'+k} className="font-mono">{tx(write(value,scene))}</span></div><input aria-label={name} type="range" min={min} max={max} step={step} value={value} disabled={!light} onChange={e=>turnTo(Number(e.target.value))} className="w-full mt-1"/></div>;};
  // “Gradient” stands still. The same colours that run are “Wave”; its own two colours are known only once it is on.
  const makeRun=async()=>{
@@ -422,7 +453,7 @@ function Boog75Light({buttonClass,cardClass,lang}) {
   {part==='base'&&covered&&<p data-testid="light-covered" className="text-xs opacity-75 mt-3">{tx(['The painted keys cover the base now. Choose a base, and the painting is hidden.','Сейчас основу закрывают раскрашенные клавиши. Выберите основу, и раскраска скроется.'])}</p>}
   {part!=='base'&&over.length>=MOST&&<p data-testid="light-full" className="text-xs opacity-75 mt-3">{tx(['Three effects at most. Remove one to add another.','Эффектов не больше трёх. Чтобы добавить другой, уберите один.'])}</p>}
  </section>
- <section className={cardClass} aria-label={tx(['Parameters','Параметры'])}><div className="flex items-center gap-2"><h2 className="mr-auto">{shown?title(shown):tx(['Parameters','Параметры'])}</h2>{shown&&<button type="button" className="a2-fx-reset" disabled={!light||gainOf(shown)===100&&Object.keys(ordinary).every(k=>values[k]===ordinary[k])&&(shown!=='orbit'||places.join()===FIRST_PLACE.join())} onClick={()=>{if(shown==='orbit')putPlaces(FIRST_PLACE);if(Object.keys(ordinary).length)tune(shown,ordinary);if(gainOf(shown)<100)dim(shown,100);}}>{tx(['Reset','Сбросить'])}</button>}</div>
+ <section className={cardClass} aria-label={tx(['Parameters','Параметры'])}><div className="flex items-center gap-2"><h2 className="mr-auto">{shown?title(shown):tx(['Parameters','Параметры'])}</h2>{shown&&<button type="button" className="a2-fx-reset" disabled={pending||!changed} onClick={resetShown} title={tx(['Restore default colours and settings for this layer','Вернуть исходные цвета и настройки этого слоя'])}>{tx(['Reset','Сбросить'])}</button>}</div>
   {tuned&&<div data-testid="light-giver" className="a2-fx-note mt-3">{tx([`Gives its colours to “${title(part)}”. It has the same settings when it is the base itself.`,`Отдаёт цвета эффекту «${title(part)}». Те же настройки у него и тогда, когда он сам стоит основой.`])}<div className="mt-2"><button type="button" className={buttonClass} onClick={()=>setTuning(false)}>{tx([`Back to “${title(part)}”`,`Назад к «${title(part)}»`])}</button></div></div>}
   {about[shown]&&<p className="text-xs mt-2"><span className="opacity-75">{tx(about[shown])}</span>{shown==='ambient'&&<>{' '}{ask(title(shown),wordy.ambient)}</>}</p>}
   {shown==='gradient'&&!tuned&&own&&<div data-testid="light-still" className="a2-fx-note mt-3">{tx([`“${title('gradient')}” always stands still. The same colours run in “${title('flow')}”.`,`«${title('gradient')}» всегда стоит на месте. Те же цвета бегут в «${title('flow')}».`])}<div className="mt-2"><button type="button" className={buttonClass} disabled={pending} onClick={makeRun}>{tx(['Make it run','Пусть бежит'])}</button></div></div>}
