@@ -1,6 +1,6 @@
 [Русский](DECISIONS.ru.md)
 
-# Decisions still in force · 2.19.1
+# Decisions still in force · 2.19.2
 
 > Keep reply 139 for CAL1. Identify the R140 file by SHA-256 because the device response is ambiguous. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
 

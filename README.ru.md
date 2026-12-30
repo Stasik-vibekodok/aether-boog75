@@ -1,4 +1,4 @@
-# Aether HE для BOOG75 HE · 2.19.1 · Windows x64
+# Aether HE для BOOG75 HE · 2.19.2 · Windows x64
 
 [English](README.md) · Неофициальная версия [Aether HE от MrWhosNexus и участников проекта](https://github.com/MrWhosNexus/Aether-HE). Разработана независимо от Meletrix, Wuque Studio и команды исходного проекта.
 
@@ -8,12 +8,12 @@
 
 Выберите установщик или переносную версию. Оба варианта подходят для обеих прошивок. Обновление программы не меняет прошивку клавиатуры. Если вам нужен только конфигуратор, сборщики скачивать не нужно.
 
-[**Установщик EXE**](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.1/AetherHE-BOOG75-2.19.1-Universal-Setup-RU-EN.exe) · [**Portable ZIP**](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.1/AetherHE-BOOG75-2.19.1-Universal-Portable.zip) · [SHA-256](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.1/SHA256SUMS.txt)
+[**Установщик EXE**](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.2/AetherHE-BOOG75-2.19.2-Universal-Setup-RU-EN.exe) · [**Portable ZIP**](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.2/AetherHE-BOOG75-2.19.2-Universal-Portable.zip) · [SHA-256](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.2/SHA256SUMS.txt)
 
 ### Отдельные сборщики прошивок
 
-- [**R139** · стабильная, рекомендуемая](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.1/BOOG75-R139-Builder.zip)
-- [**R140** · экспериментальная](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.1/BOOG75-R140-Builder.zip)
+- [**R139** · стабильная, рекомендуемая](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.2/BOOG75-R139-Builder.zip)
+- [**R140** · экспериментальная](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.2/BOOG75-R140-Builder.zip)
 
 > [!WARNING]
 > R140 — экспериментальная версия. Я довёл работу над ней до конца из интереса, чтобы узнать, насколько можно ускорить опрос клавиш. Сам пользоваться R140 не планирую и вам не рекомендую. Для повседневной работы и игр выбирайте R139.
@@ -62,7 +62,7 @@ R140 чаще проверяет положение клавиш. В приве�
 
 Нужны 64-разрядная Windows и Microsoft Edge WebView2 Runtime. Закройте другие конфигураторы клавиатуры. У программы нет цифровой подписи. Перед запуском проверьте источник и контрольные суммы.
 
-1. Запустите [установщик](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.1/AetherHE-BOOG75-2.19.1-Universal-Setup-RU-EN.exe), выберите язык и папку. Для переносной версии распакуйте [ZIP программы](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.1/AetherHE-BOOG75-2.19.1-Universal-Portable.zip) целиком. Оставьте EXE и _internal вместе.
+1. Запустите [установщик](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.2/AetherHE-BOOG75-2.19.2-Universal-Setup-RU-EN.exe), выберите язык и папку. Для переносной версии распакуйте [ZIP программы](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.2/AetherHE-BOOG75-2.19.2-Universal-Portable.zip) целиком. Оставьте EXE и _internal вместе.
 2. Откройте AetherHE-BOOG75.exe. У BOOG75 HE должна появиться надпись **Linked**. Для повторного подключения нажмите **Connect / Read**.
 3. Перед записью проверьте **Quick settings**. Русский включается через **Settings → Interface → Language**. Крестик сворачивает программу в трей. Для полного выхода выберите **Exit** в меню значка.
 
@@ -76,7 +76,7 @@ R140 чаще проверяет положение клавиш. В приве�
 
    SHA-256 архива равен `4cfbf21e1d165e9530772bc6ebf607de0447974b852eb1dc9ea7671a0f24113d`.
 
-2. [Скачайте сборщик R139](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.1/BOOG75-R139-Builder.zip) и распакуйте его целиком. Сборщику нужен оригинальный файл V30 на компьютере. Предварительно записывать V30 на клавиатуру не требуется.
+2. [Скачайте сборщик R139](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.2/BOOG75-R139-Builder.zip) и распакуйте его целиком. Сборщику нужен оригинальный файл V30 на компьютере. Предварительно записывать V30 на клавиатуру не требуется.
 
 3. Установите Python 3.9 или новее с Windows Python Launcher. Дважды щёлкните [Build-R139.bat](firmware/Build-R139.bat) и вставьте путь к извлечённому файлу HEX. В папке сборщика можно выполнить `python build139.py "путь к файлу"`. Ожидаемый SHA-256 исходника равен `608035a72d096a8d2b9d2695280ad1aa81b37748427fa3952571772b510c8c18`.
 4. Сборщик меняет 5301 байт в 187 участках и проверяет SHA-256 результата `0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b`. Если обе проверки прошли, рядом с исходником появится BOOG75-MCU1-R139.hex. Существующий файл сохранится. Сборщик не обращается к USB и не прошивает клавиатуру.

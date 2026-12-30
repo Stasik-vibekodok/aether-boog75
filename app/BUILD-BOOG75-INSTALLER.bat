@@ -24,9 +24,9 @@ call BUILD-BOOG75-EXE.bat
 if errorlevel 1 goto failed
 "%ISCC%" "BOOG75-INSTALLER.iss"
 if errorlevel 1 goto failed
-if not exist "..\release\AetherHE-BOOG75-2.19.1-Universal-Setup-RU-EN.exe" goto failed
+if not exist "..\release\AetherHE-BOOG75-2.19.2-Universal-Setup-RU-EN.exe" goto failed
 echo.
-echo Installer: ..\release\AetherHE-BOOG75-2.19.1-Universal-Setup-RU-EN.exe
+echo Installer: ..\release\AetherHE-BOOG75-2.19.2-Universal-Setup-RU-EN.exe
 echo Keep this source archive with any distributed installer. Edge WebView2 is required.
 pause
 exit /b 0
