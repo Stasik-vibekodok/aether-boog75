@@ -2013,16 +2013,17 @@ class Prefs:
                 changes['gains'] = {k: v for k, v in {**self.data['gains'], **changes['gains']}.items() if v != 100}
             if all(self.data[k] == v for k, v in changes.items()):
                 return
-            self.data.update(changes)
-            self._save()
+            candidate = {**self.data, **changes}
+            self._save(candidate)
+            self.data = candidate
 
-    def _save(self):
+    def _save(self, data):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=self.path.parent, suffix='.tmp')
         try:
             with os.fdopen(fd, 'w', encoding='utf-8') as f:
-                paint, scenes = self.data['paint'], [self.data['scene'], *self.data['extra']]
-                tune = {k: {p: v for p, v in t.items() if p != 'hold'} for k, t in self.data['tune'].items()}       # 2.5.3 and older do not know it
+                paint, scenes = data['paint'], [data['scene'], *data['extra']]
+                tune = {k: {p: v for p, v in t.items() if p != 'hold'} for k, t in data['tune'].items()}       # 2.5.3 and older do not know it
                 late = shows.SINCE_2_4              # for 2.3.0 the same trick once more
                 before = ['plasma' if k in late else k for k in scenes]
                 known = [shows.STAND_IN.get(k) if k in shows.NAMES else k for k in scenes]
@@ -2032,13 +2033,13 @@ class Prefs:
                 more = chosen(dict(scene=first, extra=more))[1:][:2]
                 def only(d, names): return {k: d[k] for k in names if k in d}
                 old = [k for k in SCENES if k not in (*FIELDS, *shows.NAMES)]
-                json.dump({**self._kept, **self.data, 'scene': first, 'extra': [k for k in more if k not in self.NEW], 'extra_new': more, 'gains': {k: v for k, v in self.data['gains'].items() if k not in late},
+                json.dump({**self._kept, **data, 'scene': first, 'extra': [k for k in more if k not in self.NEW], 'extra_new': more, 'gains': {k: v for k, v in data['gains'].items() if k not in late},
                            'paint': only(paint, [k for k in old if k not in self.NEW]), 'paint_new': only(paint, self.NEW), 'tune': only(tune, old),
                            'v21': dict(scenes=known, paint=only(paint, FIELDS), tune=only(tune, FIELDS)),
                            'v23': dict(scenes=before, paint=only(paint, shows.NAMES), tune=only(tune, [k for k in shows.NAMES if k not in late])),
-                           'v24': dict(scenes=scenes, tune={k: {p: v for p, v in tune[k].items() if p not in shows.SINCE_2_5} for k in late}, gains=only(self.data['gains'], late)),
+                           'v24': dict(scenes=scenes, tune={k: {p: v for p, v in tune[k].items() if p not in shows.SINCE_2_5} for k in late}, gains=only(data['gains'], late)),
                            'v25': dict(tune={k: only(tune[k], shows.SINCE_2_5) for k in late}),
-                           'v26': dict(tune={k: dict(hold=t['hold']) for k, t in self.data['tune'].items() if 'hold' in t}),
+                           'v26': dict(tune={k: dict(hold=t['hold']) for k, t in data['tune'].items() if 'hold' in t}),
                            'v27': dict(scenes=scenes)}, f)
             os.replace(tmp, self.path)
         finally:
@@ -2164,7 +2165,16 @@ class LightService:
             self._hit.clear()
             self._listen(False, 'screen')
         on = self.prefs.data['enabled'] or self._aside
-        self.set(enabled=False); self._aside = on
+        try:
+            self.set(enabled=False)
+        except OSError:
+            # Disconnect must still stop the worker if the preferences folder is read-only.
+            with self.prefs._lock:
+                self.prefs.data = {**self.prefs.data, 'enabled': False}
+            self._pause('off')
+            self._wake.set()
+        self._aside = on
+        self._listen(False)
 
     def come_back(self):
         self._depth_paused = False
@@ -2436,6 +2446,8 @@ class LightService:
             if who == 'screen' and on and self._depth_paused:
                 self._watch_until = -math.inf
                 raise LightError('offline')
+            if who == 'effect' and self._depth_paused:
+                on = False
             on = on and not (self._quit and who != 'effect')
             if who == 'effect' and not (on and who in self._wanted):
                 self._presses.clear()               # the screen may have listened before, that was not for the effect

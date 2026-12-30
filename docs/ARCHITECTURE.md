@@ -104,3 +104,7 @@ boog75-backdrop.jsx limits window background animation frequency. boog75-areas.j
 ## Tools and test data
 
 In app/tools, run_boog75_offline_tests.py runs the offline suite. boog75_analyze_trace.py analyses recorded traffic and boog75_language.py examines Windows language switching. The boog75_log, boog75_curve, boog75_noise, boog75_slow and boog75_all measurement tools are outside the offline workflow. The app/tests folder contains conftest.py, feature tests and v* regression suites for earlier versions. The fixtures folder provides read, RGB, DKS and key-pair examples. Create synthetic data for new tests.
+
+## First press state
+
+Points.live tracks the device, saved is the intended PC copy and unsaved marks a failed local write. A background restore publishes a revision through safety_status without querying the device. The UI retains eligibility from the last explicit read. Profile review includes the automatic restore target and referenced local macros. The request epoch prevents late status replies from undoing a manual disconnect.

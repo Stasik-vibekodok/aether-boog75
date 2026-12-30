@@ -27,6 +27,7 @@ class Lonely:
         self.path = Path(path) if path else boog75_light.default_folder() / 'lonely.json'
         self.on, self.list = True, []
         self.listening = False
+        self.paused = False
         self._last = math.inf               # last event of any key; the silence before the program started is not known
         self._down = None                   # the press after a silence that is still held: key, since when, its time
         self._wait = None                   # a short one: key, its time, when it was let go
@@ -46,8 +47,19 @@ class Lonely:
             log.warning('lonely presses not saved: %s', e)
 
     # -- listening, from any thread
+    def pause(self):
+        with self._lock:
+            self.paused = True
+            self._forget(math.inf)
+        self.stop()
+
+    def resume(self):
+        if self.paused:
+            self.paused = False
+            self.start()
+
     def start(self):
-        if self.on:
+        if self.on and not self.paused:
             with self._lock:
                 self._forget(self.clock())
             self.light.watcher = self.event
@@ -83,6 +95,8 @@ class Lonely:
     def event(self, pressed, key):
         now = self.clock()
         with self._lock:
+            if self.paused or not self.on:
+                return
             self._settle(now)
             self._wait = None                       # something else came within the minute
             if self._alarm is not None:

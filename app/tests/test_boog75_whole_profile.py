@@ -221,7 +221,7 @@ def test_what_the_keyboard_or_the_pc_refuses_is_told(rig, monkeypatch):
 
 def test_firmware_without_points_keeps_the_rest_of_the_profile(rig):
     dev, d, a = rig; everything(rig); switch(a, 'First'); dev.firmware = 'R122'; a = a.again()
-    p = review(a, 'Second'); assert p['pc']['no_points'] and not p['pc']['points']; r = switch(a, 'Second'); assert 'this firmware has none' in r['warning'] and a._light.prefs.data['level'] == 40
+    p = review(a, 'Second'); assert p['pc']['no_points'] and not p['pc']['points']; r = switch(a, 'Second'); assert 'unavailable or no reply' in r['warning'] and a._light.prefs.data['level'] == 40
     ok(a.save_full_profile('Third', True)); assert a._profiles.pc('Third')['points'] is None
 
 

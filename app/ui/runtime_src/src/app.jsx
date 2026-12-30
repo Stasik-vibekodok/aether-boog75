@@ -2325,7 +2325,7 @@ function Boog75TesterHistory({view,label,tx,timed=false,context=null}) {
   const retained=view.events.length;
   const format=e=>`${e.ms} ms · ${e.kind} · ${e.code}${e.duration!==null?` · ${e.duration} ms held`:''}${e.gap!==null?` · ${e.gap} ms after its release`:''}`;
   const whole=v=>v===null?null:Math.round(v);
-  const snapshot=()=>({schema:1,app:'BOOG75 2.19.2',source:'focused OS key events',test:label,context,interrupted:view.interrupted,overlap:view.overlap,observed_events:count,retained_events:retained,discarded_events:count-retained,keys:Object.fromEntries(Object.entries(view.keys).map(([code,k])=>[code,{hold:k.hold,release:k.release,held:k.downAt!==null,shortest_ms:whole(k.min),longest_ms:whole(k.max),shortest_gap_ms:k.minGap===null?null:Math.floor(k.minGap),fast_repeats:k.fast,beside_a_moving_key:k.near}])),fast_repeat_limit_ms:BOOG75_FAST_MS,events:[...view.events].reverse()});
+  const snapshot=()=>({schema:1,app:'BOOG75 2.19.3',source:'focused OS key events',test:label,context,interrupted:view.interrupted,overlap:view.overlap,observed_events:count,retained_events:retained,discarded_events:count-retained,keys:Object.fromEntries(Object.entries(view.keys).map(([code,k])=>[code,{hold:k.hold,release:k.release,held:k.downAt!==null,shortest_ms:whole(k.min),longest_ms:whole(k.max),shortest_gap_ms:k.minGap===null?null:Math.floor(k.minGap),fast_repeats:k.fast,beside_a_moving_key:k.near}])),fast_repeat_limit_ms:BOOG75_FAST_MS,events:[...view.events].reverse()});
   const text=()=>{const d=snapshot();return [`${d.app} · ${label}`,`Events: ${count}; retained: ${retained}; discarded: ${count-retained}`,`Focus interrupted: ${d.interrupted}`,`Configuration (local journal, not slot readback): ${JSON.stringify(context)}`,...Object.entries(d.keys).map(([code,k])=>`${code}: Hold ${k.hold} / Release ${k.release} / held ${k.held}${k.longest_ms===null?'':` / press ${k.shortest_ms}–${k.longest_ms} ms`}${k.shortest_gap_ms===null?'':` / shortest gap ${k.shortest_gap_ms} ms`}${k.fast_repeats?` / repeats under ${d.fast_repeat_limit_ms} ms: ${k.fast_repeats}, beside a moving key: ${k.beside_a_moving_key}`:''}`),'---',...d.events.map(format)].join('\n')};
   const copy=async()=>{const value=text();setNotice('');setManual(null);try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);setNotice(tx('Copied','Скопировано'));return}}catch{};const field=document.createElement('textarea');field.value=value;field.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(field);field.select();let ok=false;try{ok=document.execCommand('copy')}catch{}finally{field.remove()}if(ok)setNotice(tx('Copied','Скопировано'));else{setManual(value);setNotice(tx('Clipboard unavailable. Select the text below and copy it.','Буфер недоступен. Выделите текст ниже и скопируйте.'))}};
   const save=kind=>{const data=kind==='json'?JSON.stringify(snapshot(),null,2):text();const url=URL.createObjectURL(new Blob([data],{type:kind==='json'?'application/json':'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`boog75-event-log.${kind}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);setNotice(tx('Export requested','Экспорт запрошен'))};
@@ -2756,7 +2756,8 @@ function Boog75ProfileDiff({preview:p,lang,keyLabel,output,effects}) {
   const pointCount=pc?new Set([...pc.points.map(x=>x.index),...pc.continuous]).size+(pc.fine?1:0):0;
   const more=!pc?<p className="text-sm rounded-lg border border-[var(--line)] p-3" data-testid="profile-old">{tx('This profile was saved by an older version of Aether. First press points, Continuous Rapid Trigger, Fine tuning, macros, the light of Aether and assignments that are off stay as they are now. To have them in the profile, apply it, set what you need and press “Save again” on its card.','Этот профиль сохранён старой версией Aether. Пороги первого нажатия, Continuous Rapid Trigger, тонкая настройка, макросы, свет Aether и выключенные назначения останутся как сейчас. Чтобы они вошли в профиль, примените его, настройте нужное и нажмите «Сохранить заново» на его карточке.')}</p>
     :<div data-testid="profile-pc" className="space-y-4">{pointCount>0&&<section><h3 className="font-title text-lg mb-2">{tx('First press point, Continuous RT, Fine tuning','Порог первого нажатия, Continuous RT, тонкая настройка')}</h3>{pc.points.length>0&&<>{header}{pc.points.map(x=>row(keyLabel(x.index),mm(x.before),mm(x.after)))}</>}{pc.continuous.length>0&&<p className="text-sm mt-2">{tx('Continuous Rapid Trigger changes for: ','Continuous Rapid Trigger изменится у клавиш: ')}{pc.continuous.map(keyLabel).join(', ')}</p>}{pc.fine&&<p className="text-sm mt-2">{tx('Adaptive Rapid Trigger or the dead zone at the bottom changes.','Изменятся Adaptive Rapid Trigger или мёртвая зона у дна.')}</p>}</section>}
-     {pc.no_points&&<p className="text-sm text-amber-400">{tx('This firmware has no first press points, so they are left out.','В этой прошивке нет порогов первого нажатия, они будут пропущены.')}</p>}
+     {pc.replace_saved&&<p className="text-sm">{tx('This profile replaces the first press settings saved for automatic restore.','Профиль заменит настройки первого нажатия для автовосстановления.')}</p>}
+     {pc.no_points&&<p className="text-sm text-amber-400">{tx('Partial comparison. First press points are unavailable and will be skipped.','Сравнение неполное. Пороги первого нажатия недоступны и будут пропущены.')}</p>}
      {offRows.length>0&&<section><h3 className="font-title text-lg mb-2">{tx('Advanced Keys that are off','Выключенные расширенные клавиши')}</h3>{offRows.map(([r,state],i)=><div key={i+setOf(r)} className="border border-[var(--line)] rounded-xl p-3 mb-2"><div className="flex justify-between gap-2 mb-1"><span className="font-title text-xl">{r.pair?.map(keyLabel).join(' / ')||keyLabel(r.target)}</span><span className="text-sm">{state}</span></div>{binding(r)}</div>)}</section>}
      {pc.layers?.length>0&&<section data-testid="profile-layers"><h3 className="font-title text-lg mb-2">{tx('Keys with Fn','Клавиши с Fn')}</h3>{header}{pc.layers.map(x=>row(['Fn','Fn + Shift','Fn + Shift + Alt'][x.layer-1]+' + '+keyLabel(x.index),tx(...x.before),tx(...x.after)))}</section>}
       {pc.macros.length>0&&<p className="text-sm">{tx('Macros that come back: ','Вернутся макросы: ')}{pc.macros.join(', ')}</p>}
@@ -2781,6 +2782,15 @@ function Boog75Careful({lang}) {
 }
 
 // Own depth of the first press (firmware R125, for 0.1 mm R126). Values are tenths of a millimetre, 0 is none.
+// First press has one extra value between the first two tenths. Press/Release do not.
+const firstPressText=code=>code===35?'0.15':(code/10).toFixed(1);
+const firstPressCode=(text,wide)=>{
+  const value=text.replace(',','.');
+  if(value==='0.15')return wide?35:null;
+  if(!/^(?:[0-3]\.[0-9]|[1-3])$/.test(value))return null;
+  const code=Math.round(Number(value)*10);
+  return code>=1&&code<=34?code:null;
+};
 function Boog75Points({lang,points,selected,layout,busy,connected,writeLock,call,setPoints,setStatus,buttonClass,cardClass,wary}) {
   const tx=(en,ru)=>lang==='ru'?ru:en;
   const [value,setValue]=useState('1.5');
@@ -2790,33 +2800,36 @@ function Boog75Points({lang,points,selected,layout,busy,connected,writeLock,call
   const chosen=order.filter(i=>selected.has(i)), fit=chosen.filter(i=>points?.eligible.includes(i)), unfit=chosen.filter(i=>!points?.eligible.includes(i));
   const own=ready?chosen.filter(i=>points.values[i]):[];
   const text=window.AetherBoog75Point;
-  const ok=/^[0-3]\.[0-9]$|^[1-3]$/.test(value)&&Number(value)>=.1&&Number(value)<=3.4;
+  const wide=points?.fine?.state==='ready',code=firstPressCode(value,wide);
+  const ticks=Array.from({length:34},(_,i)=>i+1);
+  if(wide)ticks.splice(1,0,35);
   const groups={};
   if(ready)for(const i of order){const v=points.values[i];if(v)(groups[v]??=[]).push(name(i));}
   // Take over the present point when the selection has a single one.
   const same=own.length&&own.length===chosen.length&&new Set(own.map(i=>points.values[i])).size===1?points.values[own[0]]:0;
-  useEffect(()=>{if(same&&same!==35)setValue((same/10).toFixed(1));},[same,selected]);
+  useEffect(()=>{if(same)setValue(firstPressText(same));},[same,selected]);
   const setAuto=async on=>{
     const r=await window.pywebview.api.points_auto(on);
     if(r?.ok)setPoints(p=>p&&({...p,auto:r.auto}));else setStatus(r?.error||'Unknown error');
   };
   return <section className={cardClass} data-testid="points-panel">
+    {points?.restore_pending&&<p role="status">{tx('Restore pending. Saving now copies the current keyboard values.','Ожидается восстановление. При сохранении в профиль попадут текущие значения клавиатуры.')}</p>}
     <h2 className="flex items-center gap-2">{tx('First press point','Порог первого нажатия')}<window.AetherBoog75Help label={tx('About the first press point','О пороге первого нажатия')} text={tx('How deep a fully released key must go to act. After that Rapid Trigger works with its own distances.\n\nWith firmware R126 and newer the point also works after an incomplete release: a key that rose above its point acts at the point again, even if the Press distance is larger. 0.1 mm needs R126 or newer too; the slightest touch or sensor noise can then press the key.\n\nThe keyboard keeps points only while it has power. A full profile contains them.','На какой глубине срабатывает клавиша, если до этого она была полностью отпущена. Дальше работает Rapid Trigger со своими расстояниями.\n\nС прошивкой R126 и новее порог действует и после неполного отпускания: клавиша, поднявшаяся выше порога, снова сработает на нём, даже если расстояние Press больше. 0,1 мм тоже требует R126 или новее; тогда клавишу может нажать лёгкое касание или шум датчика.\n\nКлавиатура помнит пороги, только пока есть питание. Полный профиль их содержит.')}/></h2>
     <p className="text-sm text-[var(--text-dim)] mt-1">{tx('For keys with Rapid Trigger: how deep the first press acts.','Для клавиш с Rapid Trigger: на какой глубине срабатывает первое нажатие.')}</p>
     {!ready&&<p className="text-sm mt-3" data-testid="points-state">{!connected||!points?tx('Read the keyboard first.','Сначала прочитайте клавиатуру.'):tx('This firmware has no own points. Firmware R125 or newer is needed.','Эта прошивка своего порога не умеет. Нужна прошивка R125 или новее.')}</p>}
     {ready&&<>
       <div className="flex gap-3 mt-4 items-center">
-        <input aria-label={tx('First press point','Порог первого нажатия')} className="flex-1 min-w-0" type="range" min="0.1" max="3.4" step="0.1" value={ok?value:'1.5'} disabled={busy} onChange={e=>setValue(Number(e.target.value).toFixed(1))}/>
-        <input aria-label={tx('First press point value','Порог первого нажатия — значение')} className="a2-num font-mono" type="number" min="0.1" max="3.4" step="0.1" value={value} disabled={busy} onChange={e=>setValue(e.target.value)}/> {tx('mm','мм')}
+        <input aria-label={tx('First press point','Порог первого нажатия')} aria-valuetext={value+' '+tx('mm','мм')} className="flex-1 min-w-0" type="range" min="0" max={ticks.length-1} step="1" value={ticks.indexOf(code||same||15)} disabled={busy} onChange={e=>setValue(firstPressText(ticks[Number(e.target.value)]))}/>
+        <input aria-label={tx('First press point value','Порог первого нажатия — значение')} className="a2-num font-mono" type="text" inputMode="decimal" aria-invalid={code===null} value={value} disabled={busy} onChange={e=>setValue(e.target.value.replace(',','.'))}/> {tx('mm','мм')}
       </div>
       <div className="flex flex-wrap gap-2 mt-3">
-        <button className={buttonClass+' go'} disabled={busy||!!writeLock||!fit.length||!ok} onClick={()=>call('points_set',fit,Math.round(Number(value)*10))}>{tx('Set for selected','Задать выбранным')} · {fit.length}</button>
-        <button className={buttonClass} disabled={busy||!!writeLock||!own.length} onClick={()=>call('points_set',own,0)}>{tx('Remove from selected','Убрать у выбранных')} · {own.length}</button>
+        <button className={buttonClass+' go'} disabled={busy||!!writeLock||!fit.length||code===null||points.damaged} onClick={()=>call('points_set',fit,code)}>{tx('Set for selected','Задать выбранным')} · {fit.length}</button>
+        <button className={buttonClass} disabled={busy||!!writeLock||!own.length||points.damaged} onClick={()=>call('points_set',own,0)}>{tx('Remove from selected','Убрать у выбранных')} · {own.length}</button>
       </div>
       {unfit.length>0&&<p className="text-xs text-amber-400 mt-2" data-testid="points-unfit">{tx('Skipped: ','Будут пропущены: ')}{unfit.map(name).join(', ')}. {tx('Fn, keys with RT Off, and keys with DKS or another advanced assignment have no own point.','Своего порога нет у Fn, у клавиш с выключенным RT и у клавиш с DKS или другим расширенным назначением.')}</p>}
       <div className="text-sm mt-3" data-testid="points-list">{Object.keys(groups).length?Object.entries(groups).sort((a,b)=>text(Number(a[0]))-text(Number(b[0]))).map(([v,names])=><p key={v}><b className="font-mono">{boog75Num(lang,text(Number(v)))} {tx('mm','мм')}</b>: {names.length===80?tx('all keys except Fn','все клавиши, кроме Fn'):names.join(', ')}</p>):<p className="text-[var(--text-dim)]">{tx('No own points: the first press follows the Press distance.','Своих порогов нет: первое нажатие идёт по расстоянию Press.')}</p>}</div>
       {wary&&<Boog75Careful lang={lang}/>}
-      <label className="flex gap-2 items-center mt-3 text-sm"><input type="checkbox" checked={points.auto} disabled={busy} onChange={e=>setAuto(e.target.checked)}/>{tx('Send again when the keyboard is switched on (while the program runs)','Отправлять снова после включения клавиатуры (пока программа запущена)')}</label>
+      <label className="flex gap-2 items-center mt-3 text-sm"><input type="checkbox" checked={points.auto} disabled={busy||points.damaged} onChange={e=>setAuto(e.target.checked)}/>{tx('Send again when the keyboard is switched on (while the program runs)','Отправлять снова после включения клавиатуры (пока программа запущена)')}</label>
     </>}
   </section>;
 }
@@ -2894,7 +2907,14 @@ function Boog75Preview() {
   const [update,setUpdate]=useState(null),[firmware,setFirmware]=useState(null),[compareNow,setCompareNow]=useState(false);    // boog75_update.py and boog75_firmware.py
   const same=next=>old=>JSON.stringify(old)===JSON.stringify(next)?old:next;
   const asked=useRef(false);                     // a window that has not asked the program for anything yet stays silent
-  const takeSafety=s=>{asked.current=true;takeTable(s?.table||null);setUpdate(same(s?.update||null));setFirmware(same(s?.firmware||null));};
+  const [pointsDamaged,setPointsDamaged]=useState(false),[recoverPoints,setRecoverPoints]=useState(false);
+  const [pointsUnsaved,setPointsUnsaved]=useState(false),[pointsIncomplete,setPointsIncomplete]=useState(false);
+  const takeSafety=s=>{
+    asked.current=true;takeTable(s?.table||null);setUpdate(same(s?.update||null));setFirmware(same(s?.firmware||null));setPointsDamaged(!!s?.points_damaged);
+    const fresh=s?.points_refresh;
+    setPointsUnsaved(!!s?.points_unsaved);setPointsIncomplete(!!s?.points_incomplete);
+    if(fresh)setPoints(old=>old&&fresh.revision>old.revision?{...old,...fresh}:old);
+  };
   const [triggerMode,setTriggerMode]=useState(null), [modeConsent,setModeConsent]=useState(false);
   // Editor-only memory, scoped to the exact selection and mode; never auto-written.
   const modeDrafts=useRef(new Map());
@@ -2994,6 +3014,7 @@ function Boog75Preview() {
   // Calls of the firmware screen: they say themselves what happened.
   const work = async (name,...args) => {
     if(running.current) return null;
+    safetyEpoch.current++;
     running.current=true; setBusy(true);
     try {return await window.pywebview.api[name](...args);} catch(e) {return {ok:false,error:String(e.message||e)};}
     finally {
@@ -3003,6 +3024,7 @@ function Boog75Preview() {
   };
   const invoke = async (name,...args) => {
     if(running.current) return;
+    safetyEpoch.current++;
     if(writeLock && writesHardware.has(name)){setStatus("Write Lock: hardware writes blocked. Check the keyboard in the stock configurator.");return false;}
     running.current=true; setBusy(true); setConfirm(false); setProfileMatch(null);
     let applyOutcome='not_started';
@@ -3017,7 +3039,7 @@ function Boog75Preview() {
       if(name==='apply')applyOutcome=r?.ok?'verified':r?.outcome||'unknown';
       if(name==='points_set'||name==='points_read'||name==='fine_set'||name==='crt_set'){
         if(!r?.ok){setPoints(null);setStatus(r?.error||'Unknown device error');return false;}
-        setPoints(r.points);
+        setPoints(r.points);setPointsUnsaved(!!r.points.unsaved);
         if(name==='fine_set'){setStatus(lang==='ru'?'Тонкая настройка записана и подтверждена.':'The fine settings are written and confirmed.');return true;}
         if(name==='crt_set'){setStatus((args[1]?tx('Continuous Rapid Trigger is on, keys: ','Continuous Rapid Trigger включён, клавиш: '):tx('The ordinary Rapid Trigger is on, keys: ','Включён обычный Rapid Trigger, клавиш: '))+r.points.done);return true;}
         setStatus(name==='points_read'?(lang==='ru'?'Свои пороги прочитаны.':'Own points read.'):(lang==='ru'?'Клавиатура подтвердила порог, клавиш: ':'The keyboard confirmed the point, keys: ')+r.points.done);return true;
@@ -3035,7 +3057,10 @@ function Boog75Preview() {
         if(!r?.ok){setFullPreview(null);setManaged(null);setStatus(r?.error||'Profile operation failed');return false;}
         if(r.profile_preview){setFullPreview({...r.profile_preview,name:r.preview_name});setStatus('Profile preview ready. Nothing is written until you press “Apply profile”.');return true;}
         if(r.keys)setKeys(r.keys);if(r.rgb)setRgb(r.rgb);if(r.keymap)takeKeymap(r);if(r.managed)setManaged(r.managed);if(r.points)setPoints(r.points);if(r.profiles)setProfiles(r.profiles);if(r.profile_details)setProfileDetails(r.profile_details);
-        if(['apply_full_profile','recover_full_profile'].includes(name)){refreshModeDraft(r.keys,true);setTriggerMode(null);setStagedPreset(null);setModeConsent(false);}setFullPreview(null);setLocalManage(null);setProfileAction(null);setStatus(r.warning||({apply_full_profile:'Full profile applied and verified. Retest bindings.',recover_full_profile:'Previous profile restored and verified.',save_full_profile:'Full profile saved on this PC.',manage_profile:'Local profiles updated.'}[name]));return true;
+        if(r.points_incomplete&&!r.points)setPoints(null);
+        if(['apply_full_profile','recover_full_profile'].includes(name)){refreshModeDraft(r.keys,true);setTriggerMode(null);setStagedPreset(null);setModeConsent(false);}
+        setFullPreview(null);setLocalManage(null);setProfileAction(null);
+        setStatus(r.before_restore?tx('Saved the keyboard values before automatic restore.','Сохранены значения клавиатуры до автоматического восстановления.'):r.warning||({apply_full_profile:'Full profile applied and verified. Retest bindings.',recover_full_profile:'Previous profile restored and verified.',save_full_profile:'Full profile saved on this PC.',manage_profile:'Local profiles updated.'}[name]));return true;
       }
       if (!r?.ok) {if(r?.local_guard){if(name==='apply')setApplyError({outcome:applyOutcome,error:r.error});setStatus(r.error);return false;}if(name.startsWith('bindings_')){setManaged(r?.managed||null);setStatus(r?.error||'Unknown device error');return false;}throw Error(r?.error || 'Unknown device error');}
       if(name==='distances_keep'){setStatus(tx('Press and Release stay as they are in the keyboard.','Press и Release оставлены как в клавиатуре.'));return true;}
@@ -3092,6 +3117,7 @@ function Boog75Preview() {
   };
   // A manual action cancels startup retries and the current update's pending read.
   const updateRetry=useRef(null);
+  const safetyEpoch=useRef(0),manualPause=useRef(false);
   const cancelUpdateRetry=()=>{
     clearTimeout(updateRetry.current?.timer);
     updateRetry.current=null;
@@ -3099,9 +3125,9 @@ function Boog75Preview() {
   const call = async (name,...args) => {
     autoCancelled.current=true;
     cancelUpdateRetry();
-    if(name==='disconnect')setDepthPaused(true);
+    if(name==='disconnect'){manualPause.current=true;setDepthPaused(true);}
     const ok=await invoke(name,...args);
-    if(name==='read'&&ok)setDepthPaused(false);
+    if(name==='read'&&ok){manualPause.current=false;setDepthPaused(false);}
     return ok;
   };
   useEffect(()=>{
@@ -3130,18 +3156,28 @@ function Boog75Preview() {
   },[]);
   // The keyboard may be replugged or get new firmware while the window is open. Memory of the program only, no USB.
   useEffect(()=>{
+    let pending=false,alive=true;
     const timer=setInterval(async()=>{
-      if(!asked.current||document.hidden||running.current||typeof window.pywebview?.api?.safety_status!=='function')return;
-      try{const safety=await window.pywebview.api.safety_status();if(!running.current&&safety?.ok)takeSafety(safety);}catch{ /* the next look tells */ }
+      if(!alive||pending||!asked.current||document.hidden||running.current||typeof window.pywebview?.api?.safety_status!=='function')return;
+      const epoch=safetyEpoch.current;
+      pending=true;
+      try{
+        const safety=await window.pywebview.api.safety_status();
+        if(alive&&epoch===safetyEpoch.current&&!running.current&&safety?.ok)takeSafety(safety);
+      }catch{ /* the next look tells */ }
+      finally{pending=false;}
     },3000);
-    return()=>clearInterval(timer);
+    return()=>{alive=false;clearInterval(timer);};
   },[]);
   // The keyboard is away for an update: what the window shows is no longer true. When it is back, read it once.
   const away=useRef(null),times=useRef(null);
   useEffect(()=>{
+    const seen=times.current,done=update?.times??seen;
+    if(seen!==null&&done<seen)return;
     const now=update?.state||null,before=away.current;away.current=now;
-    const seen=times.current,done=update?.times??seen;times.current=done;
-    const missed=seen!==null&&done!==seen&&!before;      // it began and ended while the window was hidden and asked for nothing
+    times.current=done;
+    if(manualPause.current)return;
+    const missed=seen!==null&&done>seen&&!before;      // it began and ended while the window was hidden and asked for nothing
     if(now&&!before||missed){setConnected(false);setActiveProfile(null);forget();setStatus('');}
     if(now||!(before||missed))return;
     // Check identity both after the first read and when an already queued timer runs.
@@ -3298,7 +3334,7 @@ function Boog75Preview() {
       <div className="a2-device"><div className="flex items-center gap-2"><span className={'a2-dot'+(connected?' on':'')}/><div><b className="font-semibold">BOOG75 HE</b><p className="text-xs text-[var(--text-dim)]">{t(connected?'Linked':'Offline')}{version?.firmware?` · ${version.firmware}`:''}</p></div></div>
         <button className={buttonClass+(connected?'':' go')} disabled={busy} onClick={()=>call('read')}>{t(busy?'Working…':'Connect / Read')}</button>{connected&&<button className={buttonClass} disabled={busy} onClick={()=>call('disconnect')}>{t("Disconnect")}</button>}</div>
       {section.groups.map((g,n)=><React.Fragment key={n}><p className="a2-group">{tx(...g.name)}</p>{g.items.map(([id,name])=><button key={id} type="button" data-nav={id} aria-current={tab===id?'page':undefined} disabled={busy} className={'a2-nav'+(tab===id?' on':'')} onClick={()=>go(id)}><Boog75Icon name={id}/>{tx(...name)}</button>)}</React.Fragment>)}
-      <p className="a2-version">Aether 2.19.2</p></aside>}
+      <p className="a2-version">Aether 2.19.3</p></aside>}
     <div className="a2-main">
       <header className="a2-top"><div className="a2-profile" ref={menuBox}><button type="button" data-testid="profile-menu" aria-expanded={menu} disabled={busy} onClick={()=>{if(!menu)call('list_profiles');setMenu(!menu)}}><Boog75Icon name="profiles"/><span className="min-w-0 flex-1"><small>{tx('Profile','Профиль')}{activeProfile?.changed?tx(' · changed since',' · потом изменён'):''}</small><b>{activeProfile?.name||tx('Keyboard settings','Настройки клавиатуры')}</b></span><span aria-hidden="true">▾</span></button>
           {menu&&<div className="a2-menu">{profiles.map(n=><button key={n} type="button" disabled={busy} onClick={()=>{setTab('profiles');setMenu(false);openProfile(n)}}>{n}<span className="block text-xs text-[var(--text-dim)]">{profileDetails.find(p=>p.name===n)?.full?tx('Full profile','Полный профиль'):t(profileDetails.find(p=>p.name===n)?.rgb?"Performance + RGB":"Performance only")}</span></button>)}{!profiles.length&&<p className="text-sm p-2">{busy?t('Working…'):t("No local profiles yet.")}</p>}<button type="button" disabled={busy} onClick={()=>go('profiles')}><b>{tx('All profiles','Все профили')}</b></button></div>}</div>
@@ -3307,8 +3343,25 @@ function Boog75Preview() {
         <button className={buttonClass} onClick={()=>setThemeOpen(true)}>{t("Theme")}</button></header>
       <main className="a2-page" ref={page}><div className="a2-stack" style={{zoom:Number(scale)/100}}>
       {writeLock&&<div role="alert" className="rounded-xl border border-red-500/60 bg-red-500/10 p-3 text-sm"><strong>{tx('Write Lock — hardware writes blocked','Блокировка записи: клавиатура не меняется')}</strong><p>{writeLock}</p><p>{table?.broken?tx('Reading still works. What to do is written below.','Чтение продолжает работать. Что делать, написано ниже.'):tx('Reading still works. Check the keyboard in the stock configurator before restarting. Disconnect does not clear this lock.','Чтение продолжает работать. Перед перезапуском проверьте клавиатуру в штатном конфигураторе. Отключение эту блокировку не снимает.')}</p></div>}
-      {(table?.unsaved||firmware?.unsaved)&&<section role="alert" data-testid="local-unsaved" className={cardClass} style={{borderColor:'#d99a2b'}}>
+      {pointsDamaged&&<section role="alert" data-testid="points-damaged" className={cardClass}>
+        <h2>{tx('Cannot load points.json','Не удалось загрузить points.json')}</h2>
+        <p>{tx('First press edits and automatic restore are blocked. Repair the file and restart, or archive it and start a local copy with automatic restore off.','Изменение порогов первого нажатия и автовосстановление заблокированы. Исправьте файл и перезапустите программу либо сохраните оригинал в архиве и создайте локальную копию без автовосстановления.')}</p>
+        {recoverPoints?<><p>{tx('Use the last known points or defaults if none were read? The keyboard will not be changed.','Использовать последние известные пороги или исходные значения, если чтения не было? Клавиатура не изменится.')}</p>
+          <button className={buttonClass} disabled={busy} onClick={async()=>{
+            const r=await work('points_recover_file',true);
+            setRecoverPoints(false);
+            if(r?.ok)setPoints(p=>p&&({...p,damaged:false,auto:false}));
+            setStatus(r?.ok?tx('Backup saved as ','Оригинал сохранён в ')+r.backup:tx('Recovery failed. Check the file and folder permissions.','Восстановление не удалось. Проверьте файл и доступ к папке.'));
+          }}>{tx('Archive and create','Сохранить оригинал и создать копию')}</button>
+          <button className={buttonClass} disabled={busy} onClick={()=>setRecoverPoints(false)}>{tx('Cancel','Отмена')}</button>
+        </>:<button className={buttonClass} disabled={busy} onClick={()=>setRecoverPoints(true)}>{tx('Recovery options','Варианты восстановления')}</button>}
+      </section>}
+      {pointsIncomplete&&<section role="alert" data-testid="points-incomplete" className={cardClass}>
+        {tx('First press settings may be incomplete. Automatic restore is off. Read the keyboard, then review and apply the profile again or explicitly enable restore to use the local copy.','Пороги могли записаться частично. Автовосстановление выключено. Прочитайте клавиатуру и заново проверьте и примените профиль. Чтобы вернуть локальную копию, включите автовосстановление.')}
+      </section>}
+      {(table?.unsaved||firmware?.unsaved||pointsUnsaved)&&<section role="alert" data-testid="local-unsaved" className={cardClass} style={{borderColor:'#d99a2b'}}>
         <h2>{tx('Changes not saved on this PC','Изменения не сохранены на компьютере')}</h2>
+        {pointsUnsaved&&<p>{pointsIncomplete?tx('The automatic restore pause is only in memory.','Пауза автовосстановления действует только до выхода.'):tx('The keyboard confirmed the first press settings. The local copy is out of date.','Клавиатура подтвердила настройки первого нажатия. Локальная копия не обновлена.')}</p>}
         {table?.unsaved&&<p>{tx('The local copy of Press and Release is out of date.','Локальная копия порогов Press и Release не обновлена.')}</p>}
         {firmware?.unsaved&&<p>{tx('The firmware label is only in memory.','Название прошивки осталось только в памяти программы.')}</p>}
         <p>{tx('Check free space and folder permissions. Retrying only saves local files.','Проверьте свободное место и права на запись в папку. Повторное сохранение затронет только файлы на компьютере.')}</p>
@@ -3417,7 +3470,7 @@ function Boog75Preview() {
         <section className={cardClass}><h2>{t("Connection")}</h2><p className="font-mono text-sm mt-2">{t("VID 36B5 · PID 2F8F · vendor interface FF01/0001")}</p><label className="flex gap-2 mt-4 items-center"><input type="checkbox" checked={autoConnect} disabled={busy} onChange={e=>{autoCancelled.current=true;setAutoConnect(e.target.checked);try{localStorage.setItem('boog75-autoconnect',e.target.checked?'on':'off')}catch{}}}/> {t("Auto-connect on next launch")}</label><button className={buttonClass+' mt-3'} disabled={busy} onClick={()=>call('diagnostics')}>{t("Read firmware")}</button>{version&&<div className="flex gap-6 flex-wrap mt-4">{Object.entries(version).map(([k,v])=><div key={k}><span className="text-xs text-[var(--text-dim)]">{t(k)}</span><div className="font-mono text-lg">{v}</div></div>)}</div>}</section>
         <window.AetherBoog75Background buttonClass={buttonClass} cardClass={cardClass} lang={lang}/></>}
       {tab==='about'&&<><div className="a2-head"><h1>{t('About')}</h1></div>
-        <section className={cardClass}><h2>{t('Aether HE — BOOG75 edition')} · 2.19.2 · R139 / R140</h2><p className="text-sm mt-3">{t('Local profiles and backups are retained when uninstalling.')}</p><p className="text-xs text-[var(--text-dim)] mt-3">GPL-3.0 · Aether HE / MrWhosNexus · BOOG75 edition · BOOG75-CHANGELOG.md</p></section>
+        <section className={cardClass}><h2>{t('Aether HE — BOOG75 edition')} · 2.19.3 · R139 / R140</h2><p className="text-sm mt-3">{t('Local profiles and backups are retained when uninstalling.')}</p><p className="text-xs text-[var(--text-dim)] mt-3">GPL-3.0 · Aether HE / MrWhosNexus · BOOG75 edition · BOOG75-CHANGELOG.md</p></section>
         <section className={cardClass}><h2>{t("Compatibility")}</h2><p className="text-sm mt-2">{t("SOCD, Rappy Snappy and DKS have user-tested cases. Mod Tap and Toggle Key are experimental. With firmware R127 and newer the keyboard calibrates itself. The program does not install firmware.")}</p></section></>}
       </div></main></div><ThemePopup open={themeOpen} onClose={()=>setThemeOpen(false)} theme={theme} setTheme={setTheme} translate={t}/>
   </div></Boog75Locale.Provider>;

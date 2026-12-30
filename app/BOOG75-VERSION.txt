@@ -1,0 +1,18 @@
+# Windows version resource for PyInstaller
+VSVersionInfo(
+    ffi=FixedFileInfo(
+        filevers=(2, 19, 3, 0), prodvers=(2, 19, 3, 0),
+        mask=0x3F, flags=0, OS=0x40004, fileType=1, subtype=0, date=(0, 0)
+    ),
+    kids=[
+        StringFileInfo([StringTable('040904B0', [
+            StringStruct('FileDescription', 'Aether HE BOOG75'),
+            StringStruct('FileVersion', '2.19.3.0'),
+            StringStruct('InternalName', 'AetherHE-BOOG75'),
+            StringStruct('OriginalFilename', 'AetherHE-BOOG75.exe'),
+            StringStruct('ProductName', 'Aether HE BOOG75'),
+            StringStruct('ProductVersion', '2.19.3')
+        ])]),
+        VarFileInfo([VarStruct('Translation', [1033, 1200])])
+    ]
+)

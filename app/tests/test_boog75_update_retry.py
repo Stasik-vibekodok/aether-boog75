@@ -9,7 +9,7 @@ import pytest
 @pytest.mark.skipif(not shutil.which('node'), reason='UI handlers require Node.js')
 @pytest.mark.parametrize('scenario', [
     'disconnect', 'manual', 'new_update', 'away', 'unmount', 'late_failure',
-    'ordinary', 'success', 'next_update',
+    'ordinary', 'success', 'next_update', 'disconnected_update',
 ])
 def test_update_retry(scenario):
     src = Path(__file__).resolve().parents[1] / 'ui/runtime_src/src/app.jsx'
@@ -73,7 +73,7 @@ async function check(){
     return assert.deepEqual(calls,['read','read']);
   }
   if(scenario==='manual'||scenario==='disconnect'||scenario==='next_update')await call('read');
-  if(scenario==='disconnect')await call('disconnect');
+  if(scenario==='disconnect'||scenario==='disconnected_update')await call('disconnect');
   if(scenario==='away')render(1,'away');
   if(scenario==='new_update')render(2);
   if(scenario==='unmount')hooks.forEach(h=>h.cleanup?.());
@@ -81,6 +81,12 @@ async function check(){
   old.run(); // A callback already queued must be harmless even after clearTimeout.
   assert.deepEqual(calls,before);
   assert.equal(old.cancelled,true);
+  if(scenario==='disconnected_update'){
+    render(0); render(2); render(2,'away'); render(3);
+    assert.deepEqual(calls,before);
+    await call('read');render(4);
+    assert.deepEqual(calls.slice(before.length),['read','read']);
+  }
   if(scenario==='next_update'){
     fail=true;
     render(2,'away');render(3);

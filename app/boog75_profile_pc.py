@@ -123,21 +123,23 @@ def with_signs(state, off, here):
             [one(r) for r in off])
 
 
-def differences(now, new, light, added, layers=()):
+def differences(now, new, light, added, layers=(), restore=None):
     """For the preview: what the part on the PC changes. `light` from light_changes, `added`: names of macros that come back, `layers` from Layers.named."""
     out = dict(off_before=now['off'], off_after=new['off'], light=sorted(light), macros=added, layers=list(layers), points=[], continuous=[], fine=False, no_points=False)
     a, b = now['points'], new['points']
     if a and b:
+        if restore is not None and restore != b:
+            out['replace_saved'] = True
         out['points'] = [dict(index=i, before=x, after=y) for i, (x, y) in enumerate(zip(a['values'], b['values'])) if x != y]
         out['continuous'] = sorted(set(a['usual']) ^ set(b['usual']))
         out['fine'] = a['fine'] != b['fine']
-    elif b and (any(b['values']) or b['usual']):
-        out['no_points'] = True             # the profile has them, this firmware does not
+    elif b:
+        out['no_points'] = True             # even all-zero points cannot be verified
     return out
 
 
 def nothing(d):
-    return d['off_before'] == d['off_after'] and not (d['light'] or d['macros'] or d['layers'] or d['points'] or d['continuous'] or d['fine'])
+    return d['off_before'] == d['off_after'] and not (d['light'] or d['macros'] or d['layers'] or d['points'] or d['continuous'] or d['fine'] or d['no_points'] or d.get('replace_saved'))
 
 
 def digest(*parts):

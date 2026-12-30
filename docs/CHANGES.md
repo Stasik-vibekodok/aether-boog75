@@ -32,3 +32,4 @@ Paths start in `app/`. UI paths start in `ui/runtime_src/`, component names expa
 | Fn, Remap | remap, layers, codes | web.layers_write, drivers/boog75.py | layers, remap · unknown after missed reply |
 | Full profile | profiles, full_profiles, profile_pc | bindings, macros.plan, web.apply_full_profile | whole_profile, profile_confirmation, resync · partial apply and rollback |
 | Reply 139 and manual selection | firmware.Firmware.heard, boog75-firmware.jsx | web._heard, firmware.json | update · checking a file does not prove installation |
+| Recovery and explicit disconnect | points, profile_pc, web, macros, lonely, light | app.jsx, boog75-firmware.jsx, firmware, usb | test_boog75_recheck.py · D01–D12 |

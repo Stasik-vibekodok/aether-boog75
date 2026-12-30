@@ -24,7 +24,7 @@ if errorlevel 1 goto failed
 if errorlevel 1 goto failed
 :package
 set "OUT=%~dp0..\release"
-"%VPY%" -m PyInstaller --distpath "%OUT%" --workpath "%OUT%\work" --specpath "%OUT%" --noconfirm --clean --onedir --name AetherHE-BOOG75 --icon "%~dp0ui/assets/logo.ico" --add-data "%~dp0ui/index_runtime.html;ui" --add-data "%~dp0ui/layouts;ui/layouts" --add-data "%~dp0ui/assets;ui/assets" --add-data "%~dp0data;data" --collect-all webview --collect-all pythonnet --collect-all clr_loader --paths tools --hidden-import validate_keymap --hidden-import hid --hidden-import pystray._win32 --noconsole boog75_web.py
+"%VPY%" -m PyInstaller --distpath "%OUT%" --workpath "%OUT%\work" --specpath "%OUT%" --noconfirm --clean --onedir --version-file "%~dp0BOOG75-VERSION.txt" --name AetherHE-BOOG75 --icon "%~dp0ui/assets/logo.ico" --add-data "%~dp0ui/index_runtime.html;ui" --add-data "%~dp0ui/layouts;ui/layouts" --add-data "%~dp0ui/assets;ui/assets" --add-data "%~dp0data;data" --collect-all webview --collect-all pythonnet --collect-all clr_loader --paths tools --hidden-import validate_keymap --hidden-import hid --hidden-import pystray._win32 --noconsole boog75_web.py
 if errorlevel 1 goto failed
 for %%L in (LICENSE NOTICE.md THIRD_PARTY_NOTICES.md BOOG75-MIT-LICENSE.txt AI_DISCLOSURE.md PRIVACY.md) do copy /Y "%%L" "%OUT%\AetherHE-BOOG75\" >nul || goto failed
 if not exist "%OUT%\AetherHE-BOOG75\AetherHE-BOOG75.exe" goto failed

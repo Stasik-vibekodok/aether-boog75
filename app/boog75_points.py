@@ -86,19 +86,35 @@ class Points:
         self.state = 'unknown'              # unknown, absent (other firmware), ready
         self.seen = None                    # the connection for which `live` is true
         self._pending = False               # inspected this connection before its first restore
+        self.revision = 0
         self._edits = 0                     # changes from the window, see _sync
         self.paused = False                 # the person disconnected the keyboard in the window
         self._quit, self._thread = threading.Event(), None
+        self.damaged = False
+        self.unsaved = self.incomplete = False
+        self._damaged_bytes = None
         try:
-            d = json.loads(self.path.read_text(encoding='utf-8'))
+            raw_file = self.path.read_bytes()
+        except FileNotFoundError:
+            return
+        except OSError:
+            self.damaged = True
+            return
+        try:
+            d = json.loads(raw_file.decode('utf-8'))
             values, auto = d['values'], d['auto']
+            if type(d.get('incomplete', False)) is not bool:
+                raise ValueError('Invalid restore state')
+            self.incomplete = d.get('incomplete', False)
+            if self.incomplete:
+                auto = False
             if type(values) is not list or len(values) != KEYS or not all(map(valid_point, values)) or type(auto) is not bool:
-                return
+                raise ValueError('Invalid points')
             half = d.get('half', [])
             if (type(half) is not list or len(half) > KEYS
                     or any(type(k) is not int or not 0 <= k < KEYS or values[k] != 1 for k in half)
                     or len(set(half)) != len(half)):
-                return
+                raise ValueError('Invalid half steps')
             for k in half:
                 values[k] = HALF
             fine = good_fine(d.get('fine', FINE))
@@ -107,13 +123,42 @@ class Points:
             # Keep the legacy display of recoverable keys, but require explicit opt-in to send them.
             if type(raw) is not list or len(usual) != len(raw):
                 auto = False
+                self.damaged = True
             self.saved, self.auto, self.fine, self.usual = values, auto, fine, usual
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
+        except (ValueError, KeyError, TypeError, RecursionError):
+            self.damaged = True
+        if self.damaged:
+            self._damaged_bytes = raw_file
+            log.warning('Invalid points.json, automatic restore and edits blocked')
 
-    def _save(self, values, auto, fine=None, usual=None):
+    def require_settings(self):
+        if self.damaged:
+            raise ValueError('First press settings need recovery')
+
+    def recover_file(self, confirmed):
+        """Explicit, local recovery only. Never overwrite a file changed since loading."""
+        if confirmed is not True or not self.damaged:
+            raise ValueError('Confirm recovery of the damaged file')
+        if self._damaged_bytes is None or self.path.read_bytes() != self._damaged_bytes:
+            raise IOError('Cannot verify points.json. Check the file and restart Aether.')
+        with tempfile.NamedTemporaryFile(dir=self.path.parent, prefix='points-bad-', suffix='.json', delete=False) as f:
+            f.write(self._damaged_bytes)
+            f.flush()
+            os.fsync(f.fileno())
+        # Leave automatic restore off until explicitly enabled.
+        values = [decode(v)[0] for v in self.live] if self.live is not None else self.saved
+        self._save(values, False, incomplete=False)
+        self.damaged = False
+        self._damaged_bytes = None
+        self._edits += 1
+        return Path(f.name).name
+
+    def _save(self, values, auto, fine=None, usual=None, incomplete=None):
         fine, usual = fine or self.fine, self.usual if usual is None else usual
+        incomplete = self.incomplete if incomplete is None else incomplete
         data = {'values': [1 if v == HALF else v for v in values], 'auto': auto}
+        if incomplete:
+            data['incomplete'] = True
         if HALF in values:
             data['half'] = [k for k, v in enumerate(values) if v == HALF]
         if fine != FINE:
@@ -130,6 +175,27 @@ class Points:
             if os.path.exists(tmp):
                 os.unlink(tmp)
         self.saved, self.auto, self.fine, self.usual = values, auto, fine, usual
+        self.unsaved, self.incomplete = False, incomplete
+
+    def _commit(self, values, fine=None, usual=None, *, incomplete=None):
+        """The device has already answered. Keep the intended local file even if the disk fails."""
+        self.saved = values
+        if fine is not None:
+            self.fine = fine
+        if usual is not None:
+            self.usual = usual
+        if incomplete is not None:
+            self.incomplete = incomplete
+        self.revision += 1
+        self.unsaved = True
+        self.retry_save()
+
+    def retry_save(self):
+        if self.unsaved:
+            try:
+                self._save(self.saved, self.auto)
+            except OSError:
+                log.warning('First press settings not saved on this PC')
 
     # -- transport, driver.transaction() held
     def _ask(self, op, key, value=0):
@@ -194,25 +260,27 @@ class Points:
             if e.kind == 'firmware':
                 return False
             raise
-        if self._answers(0) is None:
+        if self._answers(0, self.TRIES, guard) is None:
             return False
         if self.wide is None:
-            self.wide = self._answers(NUMBERS[0]) is not None
+            self.wide = self._answers(NUMBERS[0], self.TRIES, guard) is not None
             self._asked = token
         if not self.wide:
             self.choice = False
         elif self.choice is None and (look or self.usual):
-            self.number = self._answers(NAME, self.TRIES if self.usual else 2)
+            self.number = self._answers(NAME, self.TRIES if self.usual else 2, guard)
             self.choice = self.number is not None and self.number >= 138
         return True
 
-    def _answers(self, key, tries=TRIES):
+    def _answers(self, key, tries=TRIES, guard=None):
         """The answer, or None. Firmware that does not know the question is silent, and a lost reply looks the same. So silence is believed
         only after TRIES questions. Each is a turn of its own, the light goes on between them: waiting takes time from it."""
         for n in range(tries):
             if n:
                 time.sleep(.02)
             with self.gate, self.driver.transaction():
+                if guard:
+                    guard()
                 try:
                     return self._ask(0, key)
                 except Silent:
@@ -232,7 +300,14 @@ class Points:
         return out
 
     def _can_restore(self):
-        return self.auto and (any(self.saved) or bool(self.usual) or any(f['on'] and f['keys'] for f in self.fine.values()))
+        return not self.damaged and self.auto and (any(self.saved) or bool(self.usual) or any(f['on'] and f['keys'] for f in self.fine.values()))
+
+    def restore_target(self):
+        """What a later poll can put back, independently of the current RAM."""
+        if self.incomplete:
+            return dict(incomplete=True)
+        if self._can_restore():
+            return dict(values=self.saved, usual=self.usual, fine=self.fine)
 
     def _sync(self, guard=None, look=False, restore=True):
         """A read may populate the cache without consuming the next automatic restore."""
@@ -243,6 +318,7 @@ class Points:
                     guard()
                 self.state, self.live, self.seen, self.number = 'absent', None, token, None
                 self._pending = False
+                self.revision += 1
             return
         live = self._each(range(KEYS), self._get, guard)
         if restore and self._can_restore() and not self.driver.rgb_write_fault:
@@ -252,12 +328,14 @@ class Points:
                 guard()
             self._pending = not restore and self._can_restore() and (self._pending or self.seen != token)
             self.state, self.live, self.seen = 'ready', live, token
+            self.revision += 1
 
-    def _bring(self, live, guard=None):
+    def _bring(self, live, guard=None, *, target=None):
         """Send what is saved to the keys that hold something else. `live` follows."""
+        values, usual, fine = target if target is not None else (self.saved, self.usual, self.fine)
         if self.wide:
-            self._send_numbers(self.fine, guard)
-        want = [encode(v, self._bits(k), bool(self.choice) and k in self.usual) for k, v in enumerate(self.saved)]
+            self._send_numbers(fine, guard)
+        want = [encode(v, self._bits(k, fine), bool(self.choice) and k in usual) for k, v in enumerate(values)]
         lost = [k for k in range(KEYS) if live[k] != want[k]]
         for k, v in zip(lost, self._each(lost, lambda k: self._put_saved(k, want[k]), guard)):
             live[k] = v
@@ -285,9 +363,17 @@ class Points:
 
     def _result(self, eligible):
         return dict(state=self.state, values=[decode(v)[0] for v in self.live or [0] * KEYS], eligible=eligible,
+                    revision=self.revision, restore_pending=self._pending, unsaved=self.unsaved, incomplete=self.incomplete,
                     crt=dict(state='ready' if self.state == 'ready' and self.choice else 'absent' if self.state == 'absent' or self.choice is False else 'unknown', off=list(self.usual), number=self.number),
                     fine={**self.fine, 'state': 'ready' if self.state == 'ready' and self.wide else 'absent' if self.wide is False else 'unknown'},
-                    auto=self.auto, saved=sum(map(bool, self.saved)))
+                    auto=self.auto and not self.damaged, damaged=self.damaged, saved=sum(map(bool, self.saved)))
+
+    def cached(self):
+        """Status never probes the keyboard or recomputes eligibility."""
+        if not self.paused and self.seen is not None and self.seen == self.driver._connection_token():
+            result = self._result([])
+            del result['eligible']
+            return result
 
     def read(self):
         self.paused = False
@@ -298,6 +384,7 @@ class Points:
         return self._result(eligible)
 
     def set(self, indices, value):
+        self.require_settings()
         if (type(indices) is not list or not indices or len(set(map(str, indices))) != len(indices)
                 or any(type(k) is not int or not 0 <= k < KEYS for k in indices) or not (valid_point(value) or value == HALF and type(value) is int)):
             raise ValueError('Invalid own point or selection')
@@ -336,11 +423,12 @@ class Points:
         # Without automatic sending the keyboard may hold less than the file. The file follows the keyboard.
         # Only where an older firmware got the nearest value it can do, the wish stays in the file.
         near = {HALF: (1, 2), 1: (2,)}
-        self._save([s if k not in keys and decode(v)[0] in near.get(s, ()) else decode(v)[0] for k, (s, v) in enumerate(zip(self.saved, self.live))], self.auto)
+        self._commit([s if k not in keys and decode(v)[0] in near.get(s, ()) else decode(v)[0] for k, (s, v) in enumerate(zip(self.saved, self.live))])
         return {**self._result(eligible), 'done': len(keys), 'skipped': [k for k in indices if k not in keys]}
 
     def set_fine(self, fine):
         """Adaptive Rapid Trigger and the dead zone at the bottom. Needs R132."""
+        self.require_settings()
         fine = good_fine(fine)
         self.paused = False
         self.driver.ensure_write_unlocked()
@@ -363,11 +451,12 @@ class Points:
             self.live = self.seen = None
             raise
         self.live = want
-        self._save(self.saved, self.auto, fine)
+        self._commit(self.saved, fine)
         return self._result(eligible)
 
     def set_continuous(self, indices, on):
         """Continuous Rapid Trigger, as every key has it after power-on, or the ordinary one, which works only below the first press point. Needs R138."""
+        self.require_settings()
         if (type(indices) is not list or not indices or len(set(map(str, indices))) != len(indices)
                 or any(type(k) is not int or not 0 <= k < KEYS for k in indices) or type(on) is not bool):
             raise ValueError('Invalid choice or selection')
@@ -396,11 +485,12 @@ class Points:
             raise
         for k in keys:
             self.live[k] = want[k]
-        self._save(self.saved, self.auto, usual=usual)
+        self._commit(self.saved, usual=usual)
         return {**self._result(eligible), 'done': len(keys), 'skipped': [k for k in indices if k not in keys]}
 
     def put(self, values, usual, fine):
         """All settings at once, from a profile. As after power-on they go to every key, so one with an Advanced Key gets its point back when that is switched off."""
+        self.require_settings()
         fine = good_fine(fine)
         if len(values) != KEYS or not all(valid_point(v) or type(v) is int and v == HALF for v in values) or any(type(k) is not int or not 0 <= k < KEYS or k == FN for k in usual):
             raise ValueError('Invalid own point or selection')
@@ -413,20 +503,27 @@ class Points:
         if self.state != 'ready':
             raise IOError('This firmware has no own points. Firmware R125 or newer is needed.')
         self._edits += 1
-        self._save(list(values), self.auto, fine, sorted(set(usual)))
+        values, usual = list(values), sorted(set(usual))
+        self._pending = False
         try:
-            self._bring(self.live)
-            self._pending = False
+            self._bring(self.live, target=(values, usual, fine))
         except Exception:
+            # Some keys may have accepted the change. Neither plan may run unattended.
             self.live = self.seen = None
+            self.auto = False
+            self._commit(self.saved, incomplete=True)
             raise
+        self._commit(values, fine, usual, incomplete=False)
         return self._result(eligible)
 
     def set_auto(self, on):
+        self.require_settings()
         if type(on) is not bool:
             raise ValueError('Invalid choice')
         changed = on != self.auto
-        self._save(self.saved, on)
+        self._save(self.saved, on, incomplete=False if on else self.incomplete)
+        self.revision += 1
+        self._pending = False
         if changed:
             self._edits += 1
         if on:

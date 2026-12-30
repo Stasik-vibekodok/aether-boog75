@@ -14,19 +14,26 @@ WRITE_ACKS = (0x34, 0x60, 0x5a, 0x70, 0x18, 0x1c)
 
 # A path embedded in an exception can contain spaces, quotes and more paths.
 # Redact that entire string rather than guessing where the filename ends.
-_LOCAL_PATH = re.compile(r'(?i)(?:[a-z]:[\\/]|\\\\|file:/|(?<![\w.])/[^\s])')
+_LOCAL_PATH = re.compile(r'(?i)(?:[a-z]:[\\/]|\\\\|file:/|(?<![\w.])[\\/]\S)')
+_IDENTITY = re.compile(r"""(?i)\b(?:user(?:[ _-]?name)?|login|account|пользователь|логин)\b['"]?\s*[:=]""")
+_PRIVATE = {'journal', 'path', 'usbtracepath', 'user', 'username', 'login', 'account', 'пользователь', 'логин'}
+
+
+def _private_key(key):
+    return isinstance(key, str) and (re.sub(r'[ _-]', '', key.casefold()) in _PRIVATE
+                                     or _LOCAL_PATH.search(key) or _IDENTITY.search(key))
 
 
 def shareable(value):
     """Build a separate JSON tree. Never alter the live trace or recovery records."""
     if isinstance(value, dict):
-        return {k: shareable(v) for k, v in value.items()
-                if not (isinstance(k, str) and (k.lower() in ('journal', 'path', 'usb_trace_path')
-                                                or _LOCAL_PATH.search(k)))}
+        return {k: shareable(v) for k, v in value.items() if not _private_key(k)}
     if isinstance(value, (list, tuple)):
         return [shareable(v) for v in value]
     if isinstance(value, str) and _LOCAL_PATH.search(value):
         return '[local path removed]'
+    if isinstance(value, str) and _IDENTITY.search(value):
+        return '[identity removed]'
     return value
 
 
@@ -107,7 +114,7 @@ class UsbTrace:
         self.events.append(dict(ms=round((time.monotonic()-self.started)*1000,1),operation=name,error=error))
 
     def export(self):
-        return dict(schema=1,app='BOOG75 2.19.2',device='36B5:2F8F',session=self.session,
+        return dict(schema=1,app='BOOG75 2.19.3',device='36B5:2F8F',session=self.session,
                     dropped=self.seq-len(self.frames),ack_counter_authorization=self.proof,
                     ack_origin=self.proof_origin if self.proof is not None else None,frames=list(self.frames),events=list(self.events),
                     slot_read_0x75={'enabled':False,'source_packets':slot_read_preview(),'note':'Source send disabled; offline only.'},

@@ -36,7 +36,7 @@ from boog75_light import LightService, LayerArt, DEPTH, REACTIVE, background, ca
 import boog75_tray
 from boog75_sight import Sight
 
-VERSION = '2.19.2'
+VERSION = '2.19.3'
 log = logging.getLogger('aether.boog75')
 
 ROOT = Path(__file__).resolve().parent
@@ -77,7 +77,7 @@ class Boog75Api:
             try:
                 r = getattr(self._points, method)(*args)
                 if method != 'set_auto': self._heard()      # that one sends nothing, so the number may be of an earlier firmware
-                return {'ok': True, 'points': r}
+                return {'ok': True, 'points': r, **self._save_warning()}
             except Exception as e:
                 log.warning('own points: %s', e)
                 return {'ok': False, 'error': str(e)}
@@ -100,6 +100,13 @@ class Boog75Api:
     def points_auto(self, on):
         r = self._points_call('set_auto', on)
         return {'ok': True, 'auto': r['points']} if r['ok'] else r
+
+    def points_recover_file(self, confirmed):
+        with self._lock:
+            try:
+                return {'ok': True, 'backup': self._points.recover_file(confirmed)}
+            except (ValueError, OSError) as e:
+                return {'ok': False, 'error': str(e)}
 
     # Effects. No self._lock here: the service takes it itself, and status must
     # stay readable while a long settings operation is running.
@@ -184,7 +191,9 @@ class Boog75Api:
         with self._lock:
             table = self._distances.report()
             if self._firmware.note(getattr(self._driver, 'table_seen', None), table['reset']): self._layers.was_reset()       # Fn + Esc for five seconds
-            return {'ok':True, **self._driver.safety_status(), 'table':table, 'update':self._updates.status(), 'firmware':self._firmware.status()}
+            return {'ok':True, **self._driver.safety_status(), 'table':table, 'update':self._updates.status(), 'firmware':self._firmware.status(),
+                    'points_damaged':self._points.damaged, 'points_refresh':self._points.cached(),
+                    'points_unsaved':self._points.unsaved, 'points_incomplete':self._points.incomplete}
 
     def _back(self, name, work):
         """Something the keyboard has lost goes back. Only after a click in the window."""
@@ -323,7 +332,8 @@ class Boog75Api:
             return {'ok':True,'firmware':self._firmware.status(),'typing':self._typing.status(self._firmware.current), **self._save_warning()}
 
     def _save_warning(self):
-        missing = [name for name, data in (('Press/Release', self._distances), ('firmware label', self._firmware)) if data.unsaved]
+        missing = [name for name, data in (('Press/Release', self._distances), ('firmware label', self._firmware),
+                                         ('first press settings', self._points)) if data.unsaved]
         return {'warning': 'Not saved on this PC: ' + ', '.join(missing)} if missing else {}
 
     def retry_local_save(self):
@@ -331,6 +341,7 @@ class Boog75Api:
         with self._lock:
             self._distances.retry_save()
             self._firmware.retry_save()
+            self._points.retry_save()
             return {'ok':True, **self._save_warning()}
 
     # ---- numbers of the typing field and lonely presses. Only counts, never what was typed.
@@ -355,8 +366,9 @@ class Boog75Api:
         return self.lonely_status()
     def lonely_set(self, on):
         if type(on) is not bool: return {'ok':False,'error':'Invalid choice'}
-        self._lonely.set(on)
-        return self.lonely_status()
+        with self._lock:
+            self._lonely.set(on)
+            return self.lonely_status()
 
     def distances_keep(self):
         # Local file only: what the keyboard holds now is right.
@@ -617,6 +629,8 @@ class Boog75Api:
                 except Exception as e: log.info('advanced keys: %s', e)     # their own screen tells what is wrong with the journal
                 try: self._light.come_back()
                 except Exception as e: log.warning('effects: %s', e)
+                self._macros.resume()
+                self._lonely.resume()
                 return {'ok': True, 'keys': keys, 'layout': self._layout, **self._save_warning()}
             except Exception as e:
                 return {'ok': False, 'error': str(e)}
@@ -721,8 +735,12 @@ class Boog75Api:
         if pc is not None:
             now,light=self._pc_now(),profile_pc.light_changes(self._light.prefs.data,pc['light'])
             layers=self._layers_of(pc)
-            preview['pc']=diff=profile_pc.differences(now,pc,light,plan.names,self._layers.named(layers))
-            preview['token']+=':'+profile_pc.digest(now,pc['points'],pc['off'],light,plan.additions,layers)
+            restore=self._points.restore_target()
+            preview['pc']=diff=profile_pc.differences(now,pc,light,plan.names,self._layers.named(layers),restore)
+            # Shared macros keep local edits, but a change since review needs a fresh token.
+            used = profile_pc.signs(state, pc['off']) | {code for _, _, code in pc.get('layers', ())}
+            local = [m for m in plan.previous if m['sign'] in used]
+            preview['token']+=':'+profile_pc.digest(now,pc['points'],pc['off'],light,plan.additions,layers,restore,local)
             preview['unchanged']=preview['unchanged'] and profile_pc.nothing(diff)
         return preview,state,pc,plan
 
@@ -734,7 +752,7 @@ class Boog75Api:
                 state,pc=FullProfiles(self._driver).capture(),self._pc_now(); sent=profile_pc.signs(state,pc['off'])
                 macros=[{k:v for k,v in m.items() if k!='id'} for m in self._macros.status()['macros'] if m['sign'] in sent]
                 self._profiles.save_full(name,state,dict(pc,macros=macros,light=profile_pc.light_now(self._light.prefs.data)))
-                return self.list_profiles()
+                return {**self.list_profiles(), 'before_restore': self._points._pending}
             except Exception as e:return {'ok':False,'error':str(e)}
 
     def match_full_profiles(self):
@@ -747,7 +765,7 @@ class Boog75Api:
                 def same(name):
                     try: state,pc,plan=self._whole(name)
                     except ValueError: return False         # no room for its macros
-                    return state==current and (pc is None or profile_pc.nothing(profile_pc.differences(now,pc,profile_pc.light_changes(self._light.prefs.data,pc['light']),plan.names,self._layers_of(pc))))
+                    return state==current and (pc is None or profile_pc.nothing(profile_pc.differences(now,pc,profile_pc.light_changes(self._light.prefs.data,pc['light']),plan.names,self._layers_of(pc),self._points.restore_target())))
                 return {'ok':True,'matching_profiles':[n for n in names if same(n)], 'full_profile_count':len(names)}
             except Exception as e:return {'ok':False,'error':str(e)}
 
@@ -762,7 +780,9 @@ class Boog75Api:
 
     def _profile_result(self,warning=None):
         # A committed switch must not be reported as failed by a refresh error.
-        out={'ok':True,'profile_recovery':FullProfiles(self._driver).status()}
+        out={'ok':True,'profile_recovery':FullProfiles(self._driver).status(), **self._save_warning()}
+        if self._points.incomplete:
+            out['points_incomplete'] = True
         if warning:out['warning']=warning
         try:
             out.update(self._keymap_result(self._driver.read_keymap()),keys=self._driver.read_make_break(),rgb=self._driver.read_rgb(),managed=Bindings(self._driver).status(),layers=self._layers.status())
@@ -784,6 +804,8 @@ class Boog75Api:
                 self._driver.connect()
                 preview,state,pc,plan=self._profile_preview(name)
                 if token!=preview['token']: raise IOError('Profile or keyboard changed; review again')
+                if pc is not None and pc['points'] is not None:
+                    self._points.require_settings()
                 made=self._macros.bring(plan) if plan is not None else []
                 try: FullProfiles(self._driver).apply(name,state,token.partition(':')[0],confirmed)
                 except Exception:
@@ -807,14 +829,14 @@ class Boog75Api:
             except Exception as e:
                 log.warning('profile, %s: %s',what,e); wrong.append(f'{what}: {e}')
         p=pc['points']
-        one('First press points and fine tuning',diff['points'] or diff['continuous'] or diff['fine'],lambda: self._points.put(p['values'],p['usual'],p['fine']))
+        one('First press points and fine tuning',diff['points'] or diff['continuous'] or diff['fine'] or diff.get('replace_saved'),lambda: self._points.put(p['values'],p['usual'],p['fine']))
         one('Advanced Keys that are off',diff['off_before']!=diff['off_after'],lambda: Bindings(self._driver).park_all(pc['off']))
         one('Fn layers',diff['layers'],lambda: self._layers.put(self._layers_of(pc)))
         def light():
             changes=profile_pc.light_changes(self._light.prefs.data,pc['light'])
             if changes: self._light.set(**changes)
         one('Light',diff['light'],light)
-        if diff['no_points']: wrong.append('First press points and fine tuning: this firmware has none')
+        if diff['no_points']: wrong.append('First press points and fine tuning: unavailable or no reply')
         return 'The profile is written, except: '+'; '.join(wrong) if wrong else None
 
     def recover_full_profile(self,confirmed):
@@ -946,7 +968,7 @@ class Boog75Api:
         with self._lock:
             self._layers.back(False); return self.layers_read()
 
-    # Macros. The PC plays them (boog75_macros.py), the keyboard only gets a key F14-F24 through Remap. No self._lock: nothing here talks to it.
+    # Macro edits share the profile and disconnect lock. Playback stays on the PC.
     def _macro_call(self, method, *args):
         try:
             r = getattr(self._macros, method)(*args)
@@ -965,15 +987,22 @@ class Boog75Api:
         except Exception: pass          # what is wrong with that journal is said on the Advanced Keys screen
         mine = {m['sign'] for m in self._macros.list}
         return [c for c in SIGNS if c in sent and c not in mine]
-    def macros_put(self, macro, number=None): return self._macro_call('put', macro, number, self._signs_taken())
+    def macros_put(self, macro, number=None):
+        with self._lock:
+            return self._macro_call('put', macro, number, self._signs_taken())
     def macros_export(self, number=None):
         try: return {'ok': True, 'text': self._macros.export_text(number), 'macros': self._macros.status()}
         except Exception as e: return {'ok': False, 'error': str(e)}
     def macros_import(self, text):
-        try: return {'ok': True, **self._macros.import_text(text, self._signs_taken()), 'macros': self._macros.status()}
-        except Exception as e: return {'ok': False, 'error': str(e)}
-    def macros_drop(self, number): return self._macro_call('drop', number)
-    def macros_switch(self, on): return self._macro_call('switch', on)
+        with self._lock:
+            try: return {'ok': True, **self._macros.import_text(text, self._signs_taken()), 'macros': self._macros.status()}
+            except Exception as e: return {'ok': False, 'error': str(e)}
+    def macros_drop(self, number):
+        with self._lock:
+            return self._macro_call('drop', number)
+    def macros_switch(self, on):
+        with self._lock:
+            return self._macro_call('switch', on)
     def macros_test(self, number): return self._macro_call('test', number)
     def macros_quiet(self): return self._macro_call('quiet')
 
@@ -1009,11 +1038,13 @@ class Boog75Api:
                     'diagnostic_complete':all(v['ok'] for v in report['reads'].values())}
 
     def disconnect(self):
-        # An explicit disconnect also ends the effects, or they would reconnect.
-        try: self._light.step_aside()
-        except Exception as e: log.warning('effects: %s', e)
-        self._points.paused = True          # as above: do not reconnect by itself
-        return self._close_link()
+        with self._lock:
+            self._points.paused = True
+            self._macros.pause()
+            self._lonely.pause()
+            try: self._light.step_aside()
+            except Exception as e: log.warning('effects: %s', e)
+            return self._close_link()
 
     def _shutdown(self):
         # Program exit: the light goes back, the saved on/off choice stays.
@@ -1051,7 +1082,7 @@ def main():
                 assert icon._icon_handle
             finally:
                 icon._release_icon()
-        print('BOOG75 2.19.2 package self-test passed (no hardware accessed).')
+        print('BOOG75 2.19.3 package self-test passed (no hardware accessed).')
         return
     _start_log()
     import webview

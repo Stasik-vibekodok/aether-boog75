@@ -154,7 +154,7 @@
       fine = changes.fine;
     const special = new Set(changes.bindings.flatMap(b => b.pair || [b.target])); // these are told below, as Advanced Keys
     const parts = [['triggers', tx('Press, Release and Rapid Trigger', 'Press, Release и Rapid Trigger'), group(changes.triggers, x => from(row(x.before), row(x.after))).map(([t, l]) => [t, keys(l)])], ['keymap', tx('Assignments of keys', 'Назначения клавиш'), changes.keymap.filter(x => !special.has(x.index)).map(x => [from(assigned(x.before_label, x.before_macro), assigned(x.after_label, x.after_macro)), name(x.index)])], ['points', tx('First press points and fine tuning', 'Пороги первого нажатия и тонкая настройка'), [...group(changes.points, x => from(point(x.before), point(x.after))).map(([t, l]) => [t, keys(l)]), ...(fine.adaptive.length ? [[tx('Adaptive Rapid Trigger is switched otherwise', 'Rapid Trigger по глубине включён иначе'), keys(fine.adaptive)]] : []), ...(fine.bottom.length ? [[tx('The dead zone at the bottom is switched otherwise', 'Мёртвая зона внизу включена иначе'), keys(fine.bottom)]] : []), ...(fine.usual?.length ? [[tx('Continuous Rapid Trigger is switched otherwise', 'Continuous Rapid Trigger включён иначе') + (changes.usual_silent ? tx(', this firmware has no such choice', ', в этой прошивке выбора нет') : ''), keys(fine.usual)]] : []), ...(fine.numbers ? [[tx('The numbers on “Fine tuning” are different', 'Числа на экране «Тонкая настройка» другие'), '']] : [])]], ['layers', tx('Keys with Fn', 'Клавиши с Fn'), (changes.layers || []).map(x => [from(tx(...x.after), tx(...x.before)), ['Fn', 'Fn + Shift', 'Fn + Shift + Alt'][x.layer - 1] + ' + ' + name(x.index)])], ['light', tx('Stock light of the keyboard', 'Штатная подсветка клавиатуры'), changes.light ? [[tx('The saved light in the keyboard is different', 'Сохранённая в клавиатуре подсветка другая'), '']] : []]].filter(([,, rows]) => rows.length);
-    if (changes.same) return /*#__PURE__*/React.createElement("p", {
+    if (changes.same && !changes.points_silent) return /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-3",
       "data-testid": "update-changes"
     }, tx('Everything is as in the snapshot.', 'Всё так же, как в снимке.'));
@@ -187,7 +187,7 @@
       className: "text-sm mt-1"
     }, tx('These are gone or not known for sure. Aether does not write them by itself, set them again on “Advanced Keys”:', 'Их в клавиатуре больше нет, или это неизвестно. Сам Aether их не записывает, задайте заново на экране «Расширенные клавиши»:'), " ", /*#__PURE__*/React.createElement("b", null, changes.bindings.map(b => `${kinds[b.kind] || b.kind} ${(b.pair || [b.target]).map(name).join(' / ')}`).join(', ')), ".")), changes.points_silent && /*#__PURE__*/React.createElement("p", {
       className: "text-sm text-amber-400"
-    }, tx('This firmware does not tell its first press points, so they cannot be compared.', 'Эта прошивка не сообщает пороги первого нажатия, поэтому сравнить их нельзя.')), changes.parts.length > 1 && /*#__PURE__*/React.createElement("button", {
+    }, tx('Partial comparison. No reply about first press points.', 'Сравнение неполное. Нет ответа о порогах первого нажатия.')), changes.parts.length > 1 && /*#__PURE__*/React.createElement("button", {
       type: "button",
       className: "a2-btn go",
       disabled: busy,

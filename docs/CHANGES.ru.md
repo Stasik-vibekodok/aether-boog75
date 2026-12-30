@@ -32,3 +32,4 @@
 | Fn, Remap | remap, layers, codes | web.layers_write, drivers/boog75.py | layers, remap · неопределённость при потере ответа |
 | Полный профиль | profiles, full_profiles, profile_pc | bindings, macros.plan, web.apply_full_profile | whole_profile, profile_confirmation, resync · частичное применение и откат |
 | Ответ 139 и ручной выбор | firmware.Firmware.heard, boog75-firmware.jsx | web._heard, firmware.json | update · проверка файла не подтверждает установку |
+| Восстановление и ручное отключение | points, profile_pc, web, macros, lonely, light | app.jsx, boog75-firmware.jsx, firmware, usb | test_boog75_recheck.py · D01–D12 |

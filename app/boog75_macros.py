@@ -153,6 +153,7 @@ class Macros:
         self.windows = windows or Windows()
         self.on, self.list = True, []
         self.listening = False
+        self.paused = False
         self._runs = {}                     # number of a macro -> (thread, stop)
         self._lock = threading.RLock()
         try:
@@ -314,6 +315,8 @@ class Macros:
     def test(self, number):
         """As a press would do it, but `hold` and `toggle` play one round: to see it in the window."""
         with self._lock:
+            if self.paused:
+                raise ValueError('Reconnect before testing macros')
             m = next((m for m in self.list if m['id'] == number), None)
             if m is None:
                 raise ValueError('This macro does not exist any more')
@@ -321,8 +324,18 @@ class Macros:
                 self._begin(dict(m, mode='once'))
 
     # -- listening
+    def pause(self):
+        with self._lock:
+            self.paused = True
+        self.stop()
+
+    def resume(self):
+        if self.paused:
+            self.paused = False
+            self.listen()
+
     def listen(self):
-        on = self.on and bool(self.list)
+        on = not self.paused and self.on and bool(self.list)
         self.light.keys.on_code = self.event if on else None
         ok = self.light._listen(on, 'macros')
         if on and not ok:
@@ -347,7 +360,7 @@ class Macros:
     def event(self, code, pressed):
         """From the thread that listens to keys."""
         with self._lock:
-            m = next((m for m in self.list if m['sign'] == code), None) if self.on else None
+            m = next((m for m in self.list if m['sign'] == code), None) if self.on and not self.paused else None
             if m is None:
                 return
             running = m['id'] in self._runs

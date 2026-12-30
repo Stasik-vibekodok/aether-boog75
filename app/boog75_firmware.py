@@ -287,7 +287,7 @@ class Snapshot:
                     points_silent=was is not None and live is None, usual_silent=bool(fine['usual']) and not choice,
                     parts=[p for p, on in zip(self.PARTS, (any(x['back'] for x in triggers), any(x['back'] for x in keymap),
                                                            bool(points or fine['adaptive'] or fine['bottom'] or fine['numbers'] or fine['usual'] and choice), light, bool(layers))) if on],
-                    same=not (triggers or keymap or points or fine['adaptive'] or fine['bottom'] or fine['numbers'] or fine['usual'] or light or gone or layers))
+                    same=not (was is not None and live is None or triggers or keymap or points or fine['adaptive'] or fine['bottom'] or fine['numbers'] or fine['usual'] or light or gone or layers))
 
     # -- back to the keyboard, one part at a time and only after a click
     def table(self, now):

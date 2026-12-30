@@ -6,6 +6,10 @@
 
 **2.19.1 Universal · Windows · 1173 passed, 0 skipped.** The extracted portable app passed its self-test. Both builders reproduced the expected HEX files from V30 and the app recognized both. Installation and physical device operation were not exercised.
 
+## Regression checks for 2.19.3
+
+The offline runner includes [D01–D12](../app/tests/test_boog75_recheck.py). Exercise both restore orders, malformed files and recovery, 0.15 input, shared macro edits, delayed status, cached refresh and incomplete comparisons. Fail atomic replacements, repeat the same light setting and retry first press, Fine and CRT without device traffic. Cancel listeners and probes on disconnect. Check nested report fields and interrupt a profile before and after one key.
+
 ## Automated · no device
 
 Use [step 3](../DEVELOPMENT.md). `app/tools/run_boog75_offline_tests.py` redirects home and app folders to a temporary location, disables pytest plugin autoload, clears BOOG75_ENABLE_WRITE and replaces HID enumeration and device constructors with failing stubs. It discovers `app/tests/test_boog75*.py`. Keep new tests under this pattern and use synthetic inputs. The runner cannot protect against arbitrary native code or subprocesses. Review those first.

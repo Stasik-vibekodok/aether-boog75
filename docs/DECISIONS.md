@@ -1,6 +1,6 @@
 [Русский](DECISIONS.ru.md)
 
-# Decisions still in force · 2.19.2
+# Decisions still in force · 2.19.3
 
 > Keep reply 139 for CAL1. Identify the R140 file by SHA-256 because the device response is ambiguous. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
 
@@ -30,3 +30,4 @@ All rows are active. Evidence names refer to offline suites in [testing](TESTING
 | Startup isolation | Profile variables cannot isolate the Windows registry. Substitute winreg only in the tray module during tests and preserve API error handling. | Real startup settings can affect lighting and profile tests or be changed by them | isolation, light, whole_profile |
 | Public checkout without images | Check reference digests separately from synthetic input through the API. Scope the temporary catalogue copy to the test. Retain local image checks. | Mocking SHA-256 or the API response would hide recognition and selection errors | update, test_a_chosen_file |
 | Shared reply 139 | `Firmware.heard` preserves a manual R139 or R140 choice. After a detected update show both until confirmed. | Incorrect snapshots and typing statistics | update |
+| Partial writes | Publish the profile's restore target after acknowledgement. On interruption, persist the previous target with auto off. Archive damaged input before local recovery. | Unannounced later writes or loss of the original | test_boog75_recheck.py |

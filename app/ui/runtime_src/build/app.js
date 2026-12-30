@@ -3381,7 +3381,7 @@
     const whole = v => v === null ? null : Math.round(v);
     const snapshot = () => ({
       schema: 1,
-      app: 'BOOG75 2.19.2',
+      app: 'BOOG75 2.19.3',
       source: 'focused OS key events',
       test: label,
       context,
@@ -6232,9 +6232,11 @@
       className: "text-sm mt-2"
     }, tx('Continuous Rapid Trigger changes for: ', 'Continuous Rapid Trigger изменится у клавиш: '), pc.continuous.map(keyLabel).join(', ')), pc.fine && /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-2"
-    }, tx('Adaptive Rapid Trigger or the dead zone at the bottom changes.', 'Изменятся Adaptive Rapid Trigger или мёртвая зона у дна.'))), pc.no_points && /*#__PURE__*/React.createElement("p", {
+    }, tx('Adaptive Rapid Trigger or the dead zone at the bottom changes.', 'Изменятся Adaptive Rapid Trigger или мёртвая зона у дна.'))), pc.replace_saved && /*#__PURE__*/React.createElement("p", {
+      className: "text-sm"
+    }, tx('This profile replaces the first press settings saved for automatic restore.', 'Профиль заменит настройки первого нажатия для автовосстановления.')), pc.no_points && /*#__PURE__*/React.createElement("p", {
       className: "text-sm text-amber-400"
-    }, tx('This firmware has no first press points, so they are left out.', 'В этой прошивке нет порогов первого нажатия, они будут пропущены.')), offRows.length > 0 && /*#__PURE__*/React.createElement("section", null, /*#__PURE__*/React.createElement("h3", {
+    }, tx('Partial comparison. First press points are unavailable and will be skipped.', 'Сравнение неполное. Пороги первого нажатия недоступны и будут пропущены.')), offRows.length > 0 && /*#__PURE__*/React.createElement("section", null, /*#__PURE__*/React.createElement("h3", {
       className: "font-title text-lg mb-2"
     }, tx('Advanced Keys that are off', 'Выключенные расширенные клавиши')), offRows.map(([r, state], i) => /*#__PURE__*/React.createElement("div", {
       key: i + setOf(r),
@@ -6363,6 +6365,15 @@
   }
 
   // Own depth of the first press (firmware R125, for 0.1 mm R126). Values are tenths of a millimetre, 0 is none.
+  // First press has one extra value between the first two tenths. Press/Release do not.
+  const firstPressText = code => code === 35 ? '0.15' : (code / 10).toFixed(1);
+  const firstPressCode = (text, wide) => {
+    const value = text.replace(',', '.');
+    if (value === '0.15') return wide ? 35 : null;
+    if (!/^(?:[0-3]\.[0-9]|[1-3])$/.test(value)) return null;
+    const code = Math.round(Number(value) * 10);
+    return code >= 1 && code <= 34 ? code : null;
+  };
   function Boog75Points({
     lang,
     points,
@@ -6391,7 +6402,12 @@
       unfit = chosen.filter(i => !points?.eligible.includes(i));
     const own = ready ? chosen.filter(i => points.values[i]) : [];
     const text = window.AetherBoog75Point;
-    const ok = /^[0-3]\.[0-9]$|^[1-3]$/.test(value) && Number(value) >= .1 && Number(value) <= 3.4;
+    const wide = points?.fine?.state === 'ready',
+      code = firstPressCode(value, wide);
+    const ticks = Array.from({
+      length: 34
+    }, (_, i) => i + 1);
+    if (wide) ticks.splice(1, 0, 35);
     const groups = {};
     if (ready) for (const i of order) {
       const v = points.values[i];
@@ -6400,7 +6416,7 @@
     // Take over the present point when the selection has a single one.
     const same = own.length && own.length === chosen.length && new Set(own.map(i => points.values[i])).size === 1 ? points.values[own[0]] : 0;
     useEffect(() => {
-      if (same && same !== 35) setValue((same / 10).toFixed(1));
+      if (same) setValue(firstPressText(same));
     }, [same, selected]);
     const setAuto = async on => {
       const r = await window.pywebview.api.points_auto(on);
@@ -6412,7 +6428,9 @@
     return /*#__PURE__*/React.createElement("section", {
       className: cardClass,
       "data-testid": "points-panel"
-    }, /*#__PURE__*/React.createElement("h2", {
+    }, points?.restore_pending && /*#__PURE__*/React.createElement("p", {
+      role: "status"
+    }, tx('Restore pending. Saving now copies the current keyboard values.', 'Ожидается восстановление. При сохранении в профиль попадут текущие значения клавиатуры.')), /*#__PURE__*/React.createElement("h2", {
       className: "flex items-center gap-2"
     }, tx('First press point', 'Порог первого нажатия'), /*#__PURE__*/React.createElement(window.AetherBoog75Help, {
       label: tx('About the first press point', 'О пороге первого нажатия'),
@@ -6426,33 +6444,33 @@
       className: "flex gap-3 mt-4 items-center"
     }, /*#__PURE__*/React.createElement("input", {
       "aria-label": tx('First press point', 'Порог первого нажатия'),
+      "aria-valuetext": value + ' ' + tx('mm', 'мм'),
       className: "flex-1 min-w-0",
       type: "range",
-      min: "0.1",
-      max: "3.4",
-      step: "0.1",
-      value: ok ? value : '1.5',
+      min: "0",
+      max: ticks.length - 1,
+      step: "1",
+      value: ticks.indexOf(code || same || 15),
       disabled: busy,
-      onChange: e => setValue(Number(e.target.value).toFixed(1))
+      onChange: e => setValue(firstPressText(ticks[Number(e.target.value)]))
     }), /*#__PURE__*/React.createElement("input", {
       "aria-label": tx('First press point value', 'Порог первого нажатия — значение'),
       className: "a2-num font-mono",
-      type: "number",
-      min: "0.1",
-      max: "3.4",
-      step: "0.1",
+      type: "text",
+      inputMode: "decimal",
+      "aria-invalid": code === null,
       value: value,
       disabled: busy,
-      onChange: e => setValue(e.target.value)
+      onChange: e => setValue(e.target.value.replace(',', '.'))
     }), " ", tx('mm', 'мм')), /*#__PURE__*/React.createElement("div", {
       className: "flex flex-wrap gap-2 mt-3"
     }, /*#__PURE__*/React.createElement("button", {
       className: buttonClass + ' go',
-      disabled: busy || !!writeLock || !fit.length || !ok,
-      onClick: () => call('points_set', fit, Math.round(Number(value) * 10))
+      disabled: busy || !!writeLock || !fit.length || code === null || points.damaged,
+      onClick: () => call('points_set', fit, code)
     }, tx('Set for selected', 'Задать выбранным'), " \xB7 ", fit.length), /*#__PURE__*/React.createElement("button", {
       className: buttonClass,
-      disabled: busy || !!writeLock || !own.length,
+      disabled: busy || !!writeLock || !own.length || points.damaged,
       onClick: () => call('points_set', own, 0)
     }, tx('Remove from selected', 'Убрать у выбранных'), " \xB7 ", own.length)), unfit.length > 0 && /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-amber-400 mt-2",
@@ -6473,7 +6491,7 @@
     }, /*#__PURE__*/React.createElement("input", {
       type: "checkbox",
       checked: points.auto,
-      disabled: busy,
+      disabled: busy || points.damaged,
       onChange: e => setAuto(e.target.checked)
     }), tx('Send again when the keyboard is switched on (while the program runs)', 'Отправлять снова после включения клавиатуры (пока программа запущена)'))));
   }
@@ -6703,11 +6721,23 @@
       [compareNow, setCompareNow] = useState(false); // boog75_update.py and boog75_firmware.py
     const same = next => old => JSON.stringify(old) === JSON.stringify(next) ? old : next;
     const asked = useRef(false); // a window that has not asked the program for anything yet stays silent
+    const [pointsDamaged, setPointsDamaged] = useState(false),
+      [recoverPoints, setRecoverPoints] = useState(false);
+    const [pointsUnsaved, setPointsUnsaved] = useState(false),
+      [pointsIncomplete, setPointsIncomplete] = useState(false);
     const takeSafety = s => {
       asked.current = true;
       takeTable(s?.table || null);
       setUpdate(same(s?.update || null));
       setFirmware(same(s?.firmware || null));
+      setPointsDamaged(!!s?.points_damaged);
+      const fresh = s?.points_refresh;
+      setPointsUnsaved(!!s?.points_unsaved);
+      setPointsIncomplete(!!s?.points_incomplete);
+      if (fresh) setPoints(old => old && fresh.revision > old.revision ? {
+        ...old,
+        ...fresh
+      } : old);
     };
     const [triggerMode, setTriggerMode] = useState(null),
       [modeConsent, setModeConsent] = useState(false);
@@ -6921,6 +6951,7 @@
     // Calls of the firmware screen: they say themselves what happened.
     const work = async (name, ...args) => {
       if (running.current) return null;
+      safetyEpoch.current++;
       running.current = true;
       setBusy(true);
       try {
@@ -6940,6 +6971,7 @@
     };
     const invoke = async (name, ...args) => {
       if (running.current) return;
+      safetyEpoch.current++;
       if (writeLock && writesHardware.has(name)) {
         setStatus("Write Lock: hardware writes blocked. Check the keyboard in the stock configurator.");
         return false;
@@ -6969,6 +7001,7 @@
             return false;
           }
           setPoints(r.points);
+          setPointsUnsaved(!!r.points.unsaved);
           if (name === 'fine_set') {
             setStatus(lang === 'ru' ? 'Тонкая настройка записана и подтверждена.' : 'The fine settings are written and confirmed.');
             return true;
@@ -7023,6 +7056,7 @@
           if (r.points) setPoints(r.points);
           if (r.profiles) setProfiles(r.profiles);
           if (r.profile_details) setProfileDetails(r.profile_details);
+          if (r.points_incomplete && !r.points) setPoints(null);
           if (['apply_full_profile', 'recover_full_profile'].includes(name)) {
             refreshModeDraft(r.keys, true);
             setTriggerMode(null);
@@ -7032,7 +7066,7 @@
           setFullPreview(null);
           setLocalManage(null);
           setProfileAction(null);
-          setStatus(r.warning || {
+          setStatus(r.before_restore ? tx('Saved the keyboard values before automatic restore.', 'Сохранены значения клавиатуры до автоматического восстановления.') : r.warning || {
             apply_full_profile: 'Full profile applied and verified. Retest bindings.',
             recover_full_profile: 'Previous profile restored and verified.',
             save_full_profile: 'Full profile saved on this PC.',
@@ -7246,6 +7280,8 @@
     };
     // A manual action cancels startup retries and the current update's pending read.
     const updateRetry = useRef(null);
+    const safetyEpoch = useRef(0),
+      manualPause = useRef(false);
     const cancelUpdateRetry = () => {
       clearTimeout(updateRetry.current?.timer);
       updateRetry.current = null;
@@ -7253,9 +7289,15 @@
     const call = async (name, ...args) => {
       autoCancelled.current = true;
       cancelUpdateRetry();
-      if (name === 'disconnect') setDepthPaused(true);
+      if (name === 'disconnect') {
+        manualPause.current = true;
+        setDepthPaused(true);
+      }
       const ok = await invoke(name, ...args);
-      if (name === 'read' && ok) setDepthPaused(false);
+      if (name === 'read' && ok) {
+        manualPause.current = false;
+        setDepthPaused(false);
+      }
       return ok;
     };
     useEffect(() => {
@@ -7302,26 +7344,37 @@
     }, []);
     // The keyboard may be replugged or get new firmware while the window is open. Memory of the program only, no USB.
     useEffect(() => {
+      let pending = false,
+        alive = true;
       const timer = setInterval(async () => {
-        if (!asked.current || document.hidden || running.current || typeof window.pywebview?.api?.safety_status !== 'function') return;
+        if (!alive || pending || !asked.current || document.hidden || running.current || typeof window.pywebview?.api?.safety_status !== 'function') return;
+        const epoch = safetyEpoch.current;
+        pending = true;
         try {
           const safety = await window.pywebview.api.safety_status();
-          if (!running.current && safety?.ok) takeSafety(safety);
-        } catch {/* the next look tells */}
+          if (alive && epoch === safetyEpoch.current && !running.current && safety?.ok) takeSafety(safety);
+        } catch {/* the next look tells */} finally {
+          pending = false;
+        }
       }, 3000);
-      return () => clearInterval(timer);
+      return () => {
+        alive = false;
+        clearInterval(timer);
+      };
     }, []);
     // The keyboard is away for an update: what the window shows is no longer true. When it is back, read it once.
     const away = useRef(null),
       times = useRef(null);
     useEffect(() => {
+      const seen = times.current,
+        done = update?.times ?? seen;
+      if (seen !== null && done < seen) return;
       const now = update?.state || null,
         before = away.current;
       away.current = now;
-      const seen = times.current,
-        done = update?.times ?? seen;
       times.current = done;
-      const missed = seen !== null && done !== seen && !before; // it began and ended while the window was hidden and asked for nothing
+      if (manualPause.current) return;
+      const missed = seen !== null && done > seen && !before; // it began and ended while the window was hidden and asked for nothing
       if (now && !before || missed) {
         setConnected(false);
         setActiveProfile(null);
@@ -7962,7 +8015,7 @@
       name: id
     }), tx(...name))))), /*#__PURE__*/React.createElement("p", {
       className: "a2-version"
-    }, "Aether 2.19.2")), /*#__PURE__*/React.createElement("div", {
+    }, "Aether 2.19.3")), /*#__PURE__*/React.createElement("div", {
       className: "a2-main"
     }, /*#__PURE__*/React.createElement("header", {
       className: "a2-top"
@@ -8023,14 +8076,43 @@
     }, writeLock && /*#__PURE__*/React.createElement("div", {
       role: "alert",
       className: "rounded-xl border border-red-500/60 bg-red-500/10 p-3 text-sm"
-    }, /*#__PURE__*/React.createElement("strong", null, tx('Write Lock — hardware writes blocked', 'Блокировка записи: клавиатура не меняется')), /*#__PURE__*/React.createElement("p", null, writeLock), /*#__PURE__*/React.createElement("p", null, table?.broken ? tx('Reading still works. What to do is written below.', 'Чтение продолжает работать. Что делать, написано ниже.') : tx('Reading still works. Check the keyboard in the stock configurator before restarting. Disconnect does not clear this lock.', 'Чтение продолжает работать. Перед перезапуском проверьте клавиатуру в штатном конфигураторе. Отключение эту блокировку не снимает.'))), (table?.unsaved || firmware?.unsaved) && /*#__PURE__*/React.createElement("section", {
+    }, /*#__PURE__*/React.createElement("strong", null, tx('Write Lock — hardware writes blocked', 'Блокировка записи: клавиатура не меняется')), /*#__PURE__*/React.createElement("p", null, writeLock), /*#__PURE__*/React.createElement("p", null, table?.broken ? tx('Reading still works. What to do is written below.', 'Чтение продолжает работать. Что делать, написано ниже.') : tx('Reading still works. Check the keyboard in the stock configurator before restarting. Disconnect does not clear this lock.', 'Чтение продолжает работать. Перед перезапуском проверьте клавиатуру в штатном конфигураторе. Отключение эту блокировку не снимает.'))), pointsDamaged && /*#__PURE__*/React.createElement("section", {
+      role: "alert",
+      "data-testid": "points-damaged",
+      className: cardClass
+    }, /*#__PURE__*/React.createElement("h2", null, tx('Cannot load points.json', 'Не удалось загрузить points.json')), /*#__PURE__*/React.createElement("p", null, tx('First press edits and automatic restore are blocked. Repair the file and restart, or archive it and start a local copy with automatic restore off.', 'Изменение порогов первого нажатия и автовосстановление заблокированы. Исправьте файл и перезапустите программу либо сохраните оригинал в архиве и создайте локальную копию без автовосстановления.')), recoverPoints ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("p", null, tx('Use the last known points or defaults if none were read? The keyboard will not be changed.', 'Использовать последние известные пороги или исходные значения, если чтения не было? Клавиатура не изменится.')), /*#__PURE__*/React.createElement("button", {
+      className: buttonClass,
+      disabled: busy,
+      onClick: async () => {
+        const r = await work('points_recover_file', true);
+        setRecoverPoints(false);
+        if (r?.ok) setPoints(p => p && {
+          ...p,
+          damaged: false,
+          auto: false
+        });
+        setStatus(r?.ok ? tx('Backup saved as ', 'Оригинал сохранён в ') + r.backup : tx('Recovery failed. Check the file and folder permissions.', 'Восстановление не удалось. Проверьте файл и доступ к папке.'));
+      }
+    }, tx('Archive and create', 'Сохранить оригинал и создать копию')), /*#__PURE__*/React.createElement("button", {
+      className: buttonClass,
+      disabled: busy,
+      onClick: () => setRecoverPoints(false)
+    }, tx('Cancel', 'Отмена'))) : /*#__PURE__*/React.createElement("button", {
+      className: buttonClass,
+      disabled: busy,
+      onClick: () => setRecoverPoints(true)
+    }, tx('Recovery options', 'Варианты восстановления'))), pointsIncomplete && /*#__PURE__*/React.createElement("section", {
+      role: "alert",
+      "data-testid": "points-incomplete",
+      className: cardClass
+    }, tx('First press settings may be incomplete. Automatic restore is off. Read the keyboard, then review and apply the profile again or explicitly enable restore to use the local copy.', 'Пороги могли записаться частично. Автовосстановление выключено. Прочитайте клавиатуру и заново проверьте и примените профиль. Чтобы вернуть локальную копию, включите автовосстановление.')), (table?.unsaved || firmware?.unsaved || pointsUnsaved) && /*#__PURE__*/React.createElement("section", {
       role: "alert",
       "data-testid": "local-unsaved",
       className: cardClass,
       style: {
         borderColor: '#d99a2b'
       }
-    }, /*#__PURE__*/React.createElement("h2", null, tx('Changes not saved on this PC', 'Изменения не сохранены на компьютере')), table?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The local copy of Press and Release is out of date.', 'Локальная копия порогов Press и Release не обновлена.')), firmware?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The firmware label is only in memory.', 'Название прошивки осталось только в памяти программы.')), /*#__PURE__*/React.createElement("p", null, tx('Check free space and folder permissions. Retrying only saves local files.', 'Проверьте свободное место и права на запись в папку. Повторное сохранение затронет только файлы на компьютере.')), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("h2", null, tx('Changes not saved on this PC', 'Изменения не сохранены на компьютере')), pointsUnsaved && /*#__PURE__*/React.createElement("p", null, pointsIncomplete ? tx('The automatic restore pause is only in memory.', 'Пауза автовосстановления действует только до выхода.') : tx('The keyboard confirmed the first press settings. The local copy is out of date.', 'Клавиатура подтвердила настройки первого нажатия. Локальная копия не обновлена.')), table?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The local copy of Press and Release is out of date.', 'Локальная копия порогов Press и Release не обновлена.')), firmware?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The firmware label is only in memory.', 'Название прошивки осталось только в памяти программы.')), /*#__PURE__*/React.createElement("p", null, tx('Check free space and folder permissions. Retrying only saves local files.', 'Проверьте свободное место и права на запись в папку. Повторное сохранение затронет только файлы на компьютере.')), /*#__PURE__*/React.createElement("button", {
       className: buttonClass + ' mt-2',
       disabled: busy,
       onClick: () => work('retry_local_save')
@@ -8974,7 +9056,7 @@
       className: "a2-head"
     }, /*#__PURE__*/React.createElement("h1", null, t('About'))), /*#__PURE__*/React.createElement("section", {
       className: cardClass
-    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.19.2 \xB7 R139 / R140"), /*#__PURE__*/React.createElement("p", {
+    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.19.3 \xB7 R139 / R140"), /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-3"
     }, t('Local profiles and backups are retained when uninstalling.')), /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-[var(--text-dim)] mt-3"

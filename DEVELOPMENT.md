@@ -1,8 +1,10 @@
 [Русский](DEVELOPMENT.ru.md)
 
-# Windows development · 2.19.2
+# Windows development · 2.19.3
 
 Read [safety](docs/SAFETY.md) before running anything. The following PowerShell blocks build files and test offline. Stop on any failure. Use a fresh directory because PyInstaller replaces its output.
+
+Keep the offline regression file [test_boog75_recheck.py](app/tests/test_boog75_recheck.py) in the test copy. Rebuild the runtime before checking delayed bridge responses and local recovery with a simulated API.
 
 ## 1. Environment
 
@@ -53,17 +55,17 @@ The suite simulates Windows device lists, keyboard listening and language change
 cmd /c ".\app\BUILD-BOOG75-INSTALLER.bat <nul"
 ```
 
-This repeats the full build and compiles `app/BOOG75-INSTALLER.iss`. Redirecting input skips the final pause. Check for `release/AetherHE-BOOG75-2.19.2-Universal-Setup-RU-EN.exe`. For portable only, step 3 suffices. Archive the entire folder including _internal and notices. Use a fresh ZIP destination.
+This repeats the full build and compiles `app/BOOG75-INSTALLER.iss`. Redirecting input skips the final pause. Check for `release/AetherHE-BOOG75-2.19.3-Universal-Setup-RU-EN.exe`. For portable only, step 3 suffices. Archive the entire folder including _internal and notices. Use a fresh ZIP destination.
 
 ```powershell
-Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.2-Universal-Portable.zip
-Get-FileHash .\release\AetherHE-BOOG75-2.19.2-Universal* -Algorithm SHA256
+Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.3-Universal-Portable.zip
+Get-FileHash .\release\AetherHE-BOOG75-2.19.3-Universal* -Algorithm SHA256
 ```
 
 ## 5. Future release checklist
 
 1. For an approved release search tracked sources for the old version. Update VERSION and self-test text in `app/boog75_web.py`, trace metadata in `boog75_usb.py`, labels and exports in `src/app.jsx`, assertions in `test_boog75_v162.py` and `test_boog75_v191.py`. Upstream `app/version.py` describes another release stream.
-2. Update AppVersion, OutputBaseFilename, four-part VersionInfoVersion and release-note source in the ISS. Match the installer BAT output check and message. Add bilingual release notes under app, update BOOG75-CHANGELOG, both READMEs, versioned links and commands. Keep AppId stable.
+2. Update AppVersion, OutputBaseFilename, four-part VersionInfoVersion and release-note source in the ISS. Match the installer BAT output check and message. Add bilingual release notes under app, update BOOG75-CHANGELOG, both READMEs, versioned links and commands. Keep AppId stable. Keep the Windows executable version in `app/BOOG75-VERSION.txt` in sync with the installer and the application.
 3. Rebuild UI, test a clean clone and inspect packages. Record dependency versions, hashes and known gaps. Check install, upgrade and removal only in an approved isolated environment. Review source availability, notices and privacy. Prepare a matching vX.Y.Z tag and release draft with checksums and source. Publish only with explicit permission. No automated release workflow is included.
 
 ## 6. Universal release contents
