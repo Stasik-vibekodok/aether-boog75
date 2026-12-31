@@ -46709,7 +46709,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       fine = changes.fine;
     const special = new Set(changes.bindings.flatMap(b => b.pair || [b.target])); // these are told below, as Advanced Keys
     const parts = [['triggers', tx('Press, Release and Rapid Trigger', 'Press, Release и Rapid Trigger'), group(changes.triggers, x => from(row(x.before), row(x.after))).map(([t, l]) => [t, keys(l)])], ['keymap', tx('Assignments of keys', 'Назначения клавиш'), changes.keymap.filter(x => !special.has(x.index)).map(x => [from(assigned(x.before_label, x.before_macro), assigned(x.after_label, x.after_macro)), name(x.index)])], ['points', tx('First press points and fine tuning', 'Пороги первого нажатия и тонкая настройка'), [...group(changes.points, x => from(point(x.before), point(x.after))).map(([t, l]) => [t, keys(l)]), ...(fine.adaptive.length ? [[tx('Adaptive Rapid Trigger is switched otherwise', 'Rapid Trigger по глубине включён иначе'), keys(fine.adaptive)]] : []), ...(fine.bottom.length ? [[tx('The dead zone at the bottom is switched otherwise', 'Мёртвая зона внизу включена иначе'), keys(fine.bottom)]] : []), ...(fine.usual?.length ? [[tx('Continuous Rapid Trigger is switched otherwise', 'Continuous Rapid Trigger включён иначе') + (changes.usual_silent ? tx(', this firmware has no such choice', ', в этой прошивке выбора нет') : ''), keys(fine.usual)]] : []), ...(fine.numbers ? [[tx('The numbers on “Fine tuning” are different', 'Числа на экране «Тонкая настройка» другие'), '']] : [])]], ['layers', tx('Keys with Fn', 'Клавиши с Fn'), (changes.layers || []).map(x => [from(tx(...x.after), tx(...x.before)), ['Fn', 'Fn + Shift', 'Fn + Shift + Alt'][x.layer - 1] + ' + ' + name(x.index)])], ['light', tx('Stock light of the keyboard', 'Штатная подсветка клавиатуры'), changes.light ? [[tx('The saved light in the keyboard is different', 'Сохранённая в клавиатуре подсветка другая'), '']] : []]].filter(([,, rows]) => rows.length);
-    if (changes.same && !changes.points_silent) return /*#__PURE__*/React.createElement("p", {
+    if (changes.same && !changes.points_silent && !changes.rgb_silent) return /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-3",
       "data-testid": "update-changes"
     }, tx('Everything is as in the snapshot.', 'Всё так же, как в снимке.'));
@@ -46740,7 +46740,10 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "font-semibold"
     }, tx('Advanced Keys', 'Расширенные клавиши')), /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-1"
-    }, tx('These are gone or not known for sure. Aether does not write them by itself, set them again on “Advanced Keys”:', 'Их в клавиатуре больше нет, или это неизвестно. Сам Aether их не записывает, задайте заново на экране «Расширенные клавиши»:'), " ", /*#__PURE__*/React.createElement("b", null, changes.bindings.map(b => `${kinds[b.kind] || b.kind} ${(b.pair || [b.target]).map(name).join(' / ')}`).join(', ')), ".")), changes.points_silent && /*#__PURE__*/React.createElement("p", {
+    }, tx('These are gone or not known for sure. Aether does not write them by itself, set them again on “Advanced Keys”:', 'Их в клавиатуре больше нет, или это неизвестно. Сам Aether их не записывает, задайте заново на экране «Расширенные клавиши»:'), " ", /*#__PURE__*/React.createElement("b", null, changes.bindings.map(b => `${kinds[b.kind] || b.kind} ${(b.pair || [b.target]).map(name).join(' / ')}`).join(', ')), ".")), changes.rgb_silent && /*#__PURE__*/React.createElement("p", {
+      role: "alert",
+      className: "text-sm text-amber-400"
+    }, tx('Partial comparison. No reply about the stock light.', 'Сравнение неполное. Нет ответа о штатной подсветке.')), changes.points_silent && /*#__PURE__*/React.createElement("p", {
       className: "text-sm text-amber-400"
     }, tx('Partial comparison. No reply about first press points.', 'Сравнение неполное. Нет ответа о порогах первого нажатия.')), changes.parts.length > 1 && /*#__PURE__*/React.createElement("button", {
       type: "button",
@@ -48099,7 +48102,17 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     }, light?.enabled ? canRestart ? tx(['Try again', 'Попробовать снова']) : tx(['Turn effects off', 'Выключить эффекты']) : tx(['Turn effects on', 'Включить эффекты']))), error && /*#__PURE__*/React.createElement("p", {
       role: "alert",
       className: "text-sm text-red-400 mt-2"
-    }, error), /*#__PURE__*/React.createElement("div", {
+    }, error), light?.off_unsaved && /*#__PURE__*/React.createElement("div", {
+      role: "alert",
+      "data-testid": "light-off-unsaved",
+      className: "text-sm mt-2"
+    }, tx(['Effects are off for now. Save again to keep them off after restart.', 'Эффекты выключены до перезапуска. Сохраните выбор повторно.']), /*#__PURE__*/React.createElement("button", {
+      className: buttonClass,
+      disabled: pending,
+      onClick: () => run('light_set', {
+        enabled: false
+      })
+    }, tx(['Retry saving', 'Повторить сохранение']))), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-3 mt-3 text-sm"
     }, /*#__PURE__*/React.createElement("span", {
       className: "a2-fx-row"
@@ -54829,7 +54842,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     const whole = v => v === null ? null : Math.round(v);
     const snapshot = () => ({
       schema: 1,
-      app: 'BOOG75 2.19.3',
+      app: 'BOOG75 2.19.4',
       source: 'focused OS key events',
       test: label,
       context,
@@ -57682,7 +57695,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "text-sm mt-2"
     }, tx('Adaptive Rapid Trigger or the dead zone at the bottom changes.', 'Изменятся Adaptive Rapid Trigger или мёртвая зона у дна.'))), pc.replace_saved && /*#__PURE__*/React.createElement("p", {
       className: "text-sm"
-    }, tx('This profile replaces the first press settings saved for automatic restore.', 'Профиль заменит настройки первого нажатия для автовосстановления.')), pc.no_points && /*#__PURE__*/React.createElement("p", {
+    }, tx('Applying this profile also replaces the saved first press settings, even when automatic restore is off. Cancel to keep them.', 'Применение профиля заменит сохранённые пороги даже при выключенном автовосстановлении. Чтобы оставить их, отмените применение.')), pc.no_points && /*#__PURE__*/React.createElement("p", {
       className: "text-sm text-amber-400"
     }, tx('Partial comparison. First press points are unavailable and will be skipped.', 'Сравнение неполное. Пороги первого нажатия недоступны и будут пропущены.')), offRows.length > 0 && /*#__PURE__*/React.createElement("section", null, /*#__PURE__*/React.createElement("h3", {
       className: "font-title text-lg mb-2"
@@ -58726,12 +58739,14 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
         setBusy(false);
       }
     };
+    const [retryPending, setRetryPending] = useState(false);
     // A manual action cancels startup retries and the current update's pending read.
     const updateRetry = useRef(null);
     const safetyEpoch = useRef(0),
       manualPause = useRef(false);
     const cancelUpdateRetry = () => {
       clearTimeout(updateRetry.current?.timer);
+      setRetryPending(false);
       updateRetry.current = null;
     };
     const call = async (name, ...args) => {
@@ -58841,9 +58856,11 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
           updateRetry.current = null;
           return;
         }
+        setRetryPending(true);
         retry.timer = setTimeout(() => {
           if (updateRetry.current !== retry) return;
           updateRetry.current = null;
+          setRetryPending(false);
           invoke('read');
         }, 3000);
       });
@@ -59443,7 +59460,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: buttonClass + (connected ? '' : ' go'),
       disabled: busy,
       onClick: () => call('read')
-    }, t(busy ? 'Working…' : 'Connect / Read')), connected && /*#__PURE__*/React.createElement("button", {
+    }, t(busy ? 'Working…' : 'Connect / Read')), (connected || retryPending) && /*#__PURE__*/React.createElement("button", {
       className: buttonClass,
       disabled: busy,
       onClick: () => call('disconnect')
@@ -59463,7 +59480,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       name: id
     }), tx(...name))))), /*#__PURE__*/React.createElement("p", {
       className: "a2-version"
-    }, "Aether 2.19.3")), /*#__PURE__*/React.createElement("div", {
+    }, "Aether 2.19.4")), /*#__PURE__*/React.createElement("div", {
       className: "a2-main"
     }, /*#__PURE__*/React.createElement("header", {
       className: "a2-top"
@@ -59560,7 +59577,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       style: {
         borderColor: '#d99a2b'
       }
-    }, /*#__PURE__*/React.createElement("h2", null, tx('Changes not saved on this PC', 'Изменения не сохранены на компьютере')), pointsUnsaved && /*#__PURE__*/React.createElement("p", null, pointsIncomplete ? tx('The automatic restore pause is only in memory.', 'Пауза автовосстановления действует только до выхода.') : tx('The keyboard confirmed the first press settings. The local copy is out of date.', 'Клавиатура подтвердила настройки первого нажатия. Локальная копия не обновлена.')), table?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The local copy of Press and Release is out of date.', 'Локальная копия порогов Press и Release не обновлена.')), firmware?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The firmware label is only in memory.', 'Название прошивки осталось только в памяти программы.')), /*#__PURE__*/React.createElement("p", null, tx('Check free space and folder permissions. Retrying only saves local files.', 'Проверьте свободное место и права на запись в папку. Повторное сохранение затронет только файлы на компьютере.')), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("h2", null, tx('Changes not saved on this PC', 'Изменения не сохранены на компьютере')), pointsUnsaved && /*#__PURE__*/React.createElement("p", null, pointsIncomplete ? tx('Automatic restore is paused. Retry saving the local copy.', 'Автовосстановление приостановлено. Повторите сохранение локальной копии.') : tx('The keyboard confirmed the first press settings. The local copy is out of date.', 'Клавиатура подтвердила настройки первого нажатия. Локальная копия не обновлена.')), table?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The local copy of Press and Release is out of date.', 'Локальная копия порогов Press и Release не обновлена.')), firmware?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The firmware label is only in memory.', 'Название прошивки осталось только в памяти программы.')), /*#__PURE__*/React.createElement("p", null, tx('Check free space and folder permissions. Retrying only saves local files.', 'Проверьте свободное место и права на запись в папку. Повторное сохранение затронет только файлы на компьютере.')), /*#__PURE__*/React.createElement("button", {
       className: buttonClass + ' mt-2',
       disabled: busy,
       onClick: () => work('retry_local_save')
@@ -60504,7 +60521,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
       className: "a2-head"
     }, /*#__PURE__*/React.createElement("h1", null, t('About'))), /*#__PURE__*/React.createElement("section", {
       className: cardClass
-    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.19.3 \xB7 R139 / R140"), /*#__PURE__*/React.createElement("p", {
+    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.19.4 \xB7 R139 / R140"), /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-3"
     }, t('Local profiles and backups are retained when uninstalling.')), /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-[var(--text-dim)] mt-3"

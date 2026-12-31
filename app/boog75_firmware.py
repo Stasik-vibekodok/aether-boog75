@@ -16,7 +16,7 @@ from boog75_bindings import Bindings
 from boog75_full_profiles import FullProfiles, atomic, portable, unhex
 from boog75_layers import good_entries
 from apv1_codec import decode
-from boog75_points import ADAPTIVE, BOTTOM, KEYS, good_fine
+from boog75_points import ADAPTIVE, BOTTOM, FN, KEYS, good_fine
 from drivers.boog75 import NORMAL_MODES, can_remap, validate, validate_keymap, validate_rgb
 
 log = logging.getLogger('aether.boog75.firmware')
@@ -204,6 +204,8 @@ class Snapshot:
             if live is not None:
                 if len(live) != KEYS or any(type(v) is not int or not 0 <= v <= 255 for v in live):
                     raise ValueError('points')
+                if live[FN]:
+                    raise ValueError('Fn cannot have a first press point')
                 good_fine(d['points']['fine'])
             good_entries(d.get('layers', []))           # up to 2.15.0 there were none: then they are not compared
             if d['schema'] != 1 or not isinstance(d['bindings'], list) or not isinstance(d['at'], str) or not isinstance(d['firmware'], str):
@@ -281,13 +283,14 @@ class Snapshot:
         managed = Bindings(self.driver).status()
         here = portable(managed['records'])
         gone = [r for r in old['bindings'] if r not in here or managed['pair_unknown'] and r['kind'] in ('socd', 'rs')]
+        rgb_silent = old['rgb'] is not None and now['rgb'] is None
         light = old['rgb'] is not None and now['rgb'] is not None and old['rgb'] != now['rgb'].hex()
         layers = self.layers.toward(old['layers']) if self.layers and 'layers' in old else []
         return dict(at=old['at'], firmware=old['firmware'], triggers=triggers, keymap=keymap, points=points, fine=fine, light=light, bindings=copy.deepcopy(gone), layers=self.layers.named(layers) if layers else [],
-                    points_silent=was is not None and live is None, usual_silent=bool(fine['usual']) and not choice,
+                    rgb_silent=rgb_silent, points_silent=was is not None and live is None, usual_silent=bool(fine['usual']) and not choice,
                     parts=[p for p, on in zip(self.PARTS, (any(x['back'] for x in triggers), any(x['back'] for x in keymap),
                                                            bool(points or fine['adaptive'] or fine['bottom'] or fine['numbers'] or fine['usual'] and choice), light, bool(layers))) if on],
-                    same=not (was is not None and live is None or triggers or keymap or points or fine['adaptive'] or fine['bottom'] or fine['numbers'] or fine['usual'] or light or gone or layers))
+                    same=not (rgb_silent or was is not None and live is None or triggers or keymap or points or fine['adaptive'] or fine['bottom'] or fine['numbers'] or fine['usual'] or light or gone or layers))
 
     # -- back to the keyboard, one part at a time and only after a click
     def table(self, now):

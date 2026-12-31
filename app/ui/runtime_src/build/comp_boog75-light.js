@@ -1099,7 +1099,17 @@
     }, light?.enabled ? canRestart ? tx(['Try again', 'Попробовать снова']) : tx(['Turn effects off', 'Выключить эффекты']) : tx(['Turn effects on', 'Включить эффекты']))), error && /*#__PURE__*/React.createElement("p", {
       role: "alert",
       className: "text-sm text-red-400 mt-2"
-    }, error), /*#__PURE__*/React.createElement("div", {
+    }, error), light?.off_unsaved && /*#__PURE__*/React.createElement("div", {
+      role: "alert",
+      "data-testid": "light-off-unsaved",
+      className: "text-sm mt-2"
+    }, tx(['Effects are off for now. Save again to keep them off after restart.', 'Эффекты выключены до перезапуска. Сохраните выбор повторно.']), /*#__PURE__*/React.createElement("button", {
+      className: buttonClass,
+      disabled: pending,
+      onClick: () => run('light_set', {
+        enabled: false
+      })
+    }, tx(['Retry saving', 'Повторить сохранение']))), /*#__PURE__*/React.createElement("div", {
       className: "flex items-center gap-3 mt-3 text-sm"
     }, /*#__PURE__*/React.createElement("span", {
       className: "a2-fx-row"

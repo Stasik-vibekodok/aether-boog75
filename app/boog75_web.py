@@ -36,7 +36,7 @@ from boog75_light import LightService, LayerArt, DEPTH, REACTIVE, background, ca
 import boog75_tray
 from boog75_sight import Sight
 
-VERSION = '2.19.3'
+VERSION = '2.19.4'
 log = logging.getLogger('aether.boog75')
 
 ROOT = Path(__file__).resolve().parent
@@ -722,25 +722,32 @@ class Boog75Api:
         state,pc=self._profiles.full_parts(name)
         if pc is None: return state,None,None
         own={m['sign'] for m in pc['macros']}
-        sent={c for _,_,c in pc.get('layers',())}|self._layers.codes()         # a key of an Fn layer sends F14 to F24 for itself
-        plan=self._macros.plan(pc['macros'],(profile_pc.signs(state,pc['off'])|sent)-own)
+        layer_codes = {c for _, _, c in pc.get('layers', ())}
+        sent = layer_codes | self._layers.codes() | profile_pc.signs(state, pc['off'])
+        plan = self._macros.plan(pc['macros'], sent - own)
+        if (layer_codes - own) & {m['sign'] for m in plan.previous}:
+            raise ValueError('Fn layer conflicts with a local macro. Resolve the assignment before applying.')
+        if 'layers' in pc:
+            pc['layers'] = [[layer, key, plan.signs.get(code, code)] for layer, key, code in pc['layers']]
         state,pc['off']=profile_pc.with_signs(state,pc['off'],plan.signs)
         return state,pc,plan
 
     def _layers_of(self,pc): return self._layers.toward(pc['layers']) if 'layers' in pc else []
 
-    def _profile_preview(self,name):
+    def _profile_preview(self,name,light_before=None):
         """Only the preview is public. Keep macro steps in the local plan."""
         state,pc,plan=self._whole(name); preview=FullProfiles(self._driver).preview(state); preview['pc']=None
         if pc is not None:
-            now,light=self._pc_now(),profile_pc.light_changes(self._light.prefs.data,pc['light'])
+            if light_before is None: light_before=self._light.prefs.data
+            now,light=self._pc_now(),profile_pc.light_changes(light_before,pc['light'])
+            before={k:v for k,v in profile_pc.light_now(light_before).items() if k in light}
             layers=self._layers_of(pc)
             restore=self._points.restore_target()
             preview['pc']=diff=profile_pc.differences(now,pc,light,plan.names,self._layers.named(layers),restore)
             # Shared macros keep local edits, but a change since review needs a fresh token.
             used = profile_pc.signs(state, pc['off']) | {code for _, _, code in pc.get('layers', ())}
             local = [m for m in plan.previous if m['sign'] in used]
-            preview['token']+=':'+profile_pc.digest(now,pc['points'],pc['off'],light,plan.additions,layers,restore,local)
+            preview['token']+=':'+profile_pc.digest(now,pc['points'],pc['off'],before,light,plan.additions,layers,restore,local)
             preview['unchanged']=preview['unchanged'] and profile_pc.nothing(diff)
         return preview,state,pc,plan
 
@@ -749,7 +756,8 @@ class Boog75Api:
             try:
                 if confirmed is not True:raise ValueError('Explicit confirmation required')
                 self._profiles.path(name);self._driver.connect()
-                state,pc=FullProfiles(self._driver).capture(),self._pc_now(); sent=profile_pc.signs(state,pc['off'])
+                state,pc=FullProfiles(self._driver).capture(),self._pc_now()
+                sent = profile_pc.signs(state, pc['off']) | {code for _, _, code in pc['layers']}
                 macros=[{k:v for k,v in m.items() if k!='id'} for m in self._macros.status()['macros'] if m['sign'] in sent]
                 self._profiles.save_full(name,state,dict(pc,macros=macros,light=profile_pc.light_now(self._light.prefs.data)))
                 return {**self.list_profiles(), 'before_restore': self._points._pending}
@@ -802,7 +810,8 @@ class Boog75Api:
                 if confirmed is not True: raise ValueError('Explicit confirmation required')
                 self._driver.ensure_write_unlocked()
                 self._driver.connect()
-                preview,state,pc,plan=self._profile_preview(name)
+                light_before=self._light.prefs.data
+                preview,state,pc,plan=self._profile_preview(name,light_before)
                 if token!=preview['token']: raise IOError('Profile or keyboard changed; review again')
                 if pc is not None and pc['points'] is not None:
                     self._points.require_settings()
@@ -814,12 +823,12 @@ class Boog75Api:
                     raise
                 self._distances.keep()
                 self._driver.usb_trace.event('apply_full_profile')
-                return self._profile_result(self._pc_apply(pc,preview['pc']))
+                return self._profile_result(self._pc_apply(pc,preview['pc'],light_before))
             except Exception as e:
                 self._driver.usb_trace.event('apply_full_profile',str(e));return self._profile_error(e)
             finally:self._save_usb_trace()
 
-    def _pc_apply(self,pc,diff):
+    def _pc_apply(self,pc,diff,light_before):
         """The keyboard has the rest already. Returns what could not be done, in words, or None."""
         if pc is None: return None
         wrong=[]
@@ -833,8 +842,8 @@ class Boog75Api:
         one('Advanced Keys that are off',diff['off_before']!=diff['off_after'],lambda: Bindings(self._driver).park_all(pc['off']))
         one('Fn layers',diff['layers'],lambda: self._layers.put(self._layers_of(pc)))
         def light():
-            changes=profile_pc.light_changes(self._light.prefs.data,pc['light'])
-            if changes: self._light.set(**changes)
+            changes=profile_pc.light_changes(light_before,pc['light'])
+            if changes: self._light.set(_expected=light_before,**changes)
         one('Light',diff['light'],light)
         if diff['no_points']: wrong.append('First press points and fine tuning: unavailable or no reply')
         return 'The profile is written, except: '+'; '.join(wrong) if wrong else None
@@ -1052,8 +1061,10 @@ class Boog75Api:
         self._macros.stop()
         self._lonely.stop()
         self._points.stop()
-        self._light.shutdown()
-        self._close_link()
+        try:
+            self._light.shutdown()
+        finally:
+            self._close_link()
 
     def _close_link(self):
         with self._lock:
@@ -1082,7 +1093,7 @@ def main():
                 assert icon._icon_handle
             finally:
                 icon._release_icon()
-        print('BOOG75 2.19.3 package self-test passed (no hardware accessed).')
+        print('BOOG75 2.19.4 package self-test passed (no hardware accessed).')
         return
     _start_log()
     import webview

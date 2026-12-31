@@ -426,6 +426,10 @@ function Boog75Light({buttonClass,cardClass,lang}) {
    <button data-testid="light-toggle" className={buttonClass+(light?.enabled&&!canRestart?'':' go')} disabled={!light||pending} onClick={()=>run('light_set',{enabled:canRestart||!light.enabled})}>{light?.enabled?(canRestart?tx(['Try again','Попробовать снова']):tx(['Turn effects off','Выключить эффекты'])):tx(['Turn effects on','Включить эффекты'])}</button>
   </div>
   {error&&<p role="alert" className="text-sm text-red-400 mt-2">{error}</p>}
+  {light?.off_unsaved&&<div role="alert" data-testid="light-off-unsaved" className="text-sm mt-2">
+   {tx(['Effects are off for now. Save again to keep them off after restart.','Эффекты выключены до перезапуска. Сохраните выбор повторно.'])}
+   <button className={buttonClass} disabled={pending} onClick={()=>run('light_set',{enabled:false})}>{tx(['Retry saving','Повторить сохранение'])}</button>
+  </div>}
   <div className="flex items-center gap-3 mt-3 text-sm"><span className="a2-fx-row">{tx(['Overall brightness','Общая яркость'])}{ask(tx(['Overall brightness','Общая яркость']),wordy.overall)}</span><input aria-label={tx(['Overall brightness','Общая яркость'])} type="range" min="10" max="100" step="5" value={level??60} disabled={!light} onChange={e=>{const v=Number(e.target.value);setLevel(v);run('light_set',{level:v});}} className="flex-1 accent-[var(--accent)]"/><span className="font-mono w-12 text-right">{level??60}%</span></div>
   {fnDim&&fnLine}
  </section>

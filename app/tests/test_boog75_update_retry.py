@@ -20,6 +20,8 @@ def test_update_retry(scenario):
 const assert = require('node:assert/strict');
 const scenario = process.argv[2];
 const refs = [], hooks = [], timers = [], calls = [];
+let retryPending=false;
+const setRetryPending=value=>{retryPending=value};
 let slot, release, fail = scenario !== 'success';
 const useRef = value => refs[slot++] ??= {current:value};
 const useEffect = (effect, deps) => {
@@ -66,10 +68,12 @@ async function check(){
     return assert.equal(timers.length,0);
   }
   assert.equal(timers.length,1);
+  assert.equal(retryPending,true);
   const old=timers[0];
   if(scenario==='ordinary'){
     assert.equal(old.cancelled,false);
     old.run();
+    assert.equal(retryPending,false);
     return assert.deepEqual(calls,['read','read']);
   }
   if(scenario==='manual'||scenario==='disconnect'||scenario==='next_update')await call('read');
@@ -81,6 +85,7 @@ async function check(){
   old.run(); // A callback already queued must be harmless even after clearTimeout.
   assert.deepEqual(calls,before);
   assert.equal(old.cancelled,true);
+  assert.equal(retryPending,false);
   if(scenario==='disconnected_update'){
     render(0); render(2); render(2,'away'); render(3);
     assert.deepEqual(calls,before);

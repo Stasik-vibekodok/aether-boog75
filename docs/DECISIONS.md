@@ -1,6 +1,6 @@
 [Русский](DECISIONS.ru.md)
 
-# Decisions still in force · 2.19.3
+# Decisions still in force · 2.19.4
 
 > Keep reply 139 for CAL1. Identify the R140 file by SHA-256 because the device response is ambiguous. [build140.py](../firmware/build140.py) · [changes140.txt](../firmware/changes140.txt) · [R140](../README.md)
 
@@ -8,6 +8,8 @@ All rows are active. Evidence names refer to offline suites in [testing](TESTING
 
 | Problem | Decision and reason | Risk if removed | Evidence |
 | --- | --- | --- | --- |
+| Uncertain write | Flush a marker before writing first press settings. Allow local save retries without device traffic. | An old copy could replace new values after restart | audit_2193 N04–N06 |
+| Profile transfer | Resolve each macro sign consistently for base and Fn layers. Recheck initial light values under lock. | Wrong macro or loss of a newer edit | audit_2193 N02, N13 |
 | Restore RAM | Validate the complete file before automatic writes. Check the session, edits and write permissions under the gate before each batch. | Stale writes after reconnect or an edit, loss of 0.15 mm | restore_safety |
 | Advanced Keys targets | Use the factory map excluding Fn for all five modes. The old capture remapped F13 and backslash. | Overwriting remaps or blocking valid keys | advanced_targets |
 | Loader contention | Updates asks Windows PnP first because even filtered HID enumeration can open unrelated devices. | Background access during update | update |

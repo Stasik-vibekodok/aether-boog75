@@ -6,6 +6,8 @@
 
 [Development](../DEVELOPMENT.md) · [Hardware](HARDWARE.md) · [Change map](CHANGES.md)
 
+Before manual or profile point writes, `Points` creates and flushes `points.json.pending`. It removes the marker after replacing the local copy. A remaining marker blocks unattended restore on startup. Profile review uses live Fine and CRT bits and tracks the saved target separately. `Prefs.update` checks the original light settings under its lock before writing.
+
 ```text
 /
 ├─ app/

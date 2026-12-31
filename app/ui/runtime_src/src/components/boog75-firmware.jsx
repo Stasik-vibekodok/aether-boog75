@@ -73,11 +73,12 @@ function Boog75Changes({lang,changes,name,busy,back}) {
     ['layers',tx('Keys with Fn','Клавиши с Fn'),(changes.layers||[]).map(x=>[from(tx(...x.after),tx(...x.before)),['Fn','Fn + Shift','Fn + Shift + Alt'][x.layer-1]+' + '+name(x.index)])],
     ['light',tx('Stock light of the keyboard','Штатная подсветка клавиатуры'),changes.light?[[tx('The saved light in the keyboard is different','Сохранённая в клавиатуре подсветка другая'),'']]:[]],
   ].filter(([, ,rows])=>rows.length);
-  if(changes.same&&!changes.points_silent)return <p className="text-sm mt-3" data-testid="update-changes">{tx('Everything is as in the snapshot.','Всё так же, как в снимке.')}</p>;
+  if(changes.same&&!changes.points_silent&&!changes.rgb_silent)return <p className="text-sm mt-3" data-testid="update-changes">{tx('Everything is as in the snapshot.','Всё так же, как в снимке.')}</p>;
   return <div className="mt-3 space-y-4" data-testid="update-changes">
     {parts.map(([part,title,rows])=><div key={part} data-testid={'changes-'+part} className="border-t border-[var(--line)] pt-3"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold mr-auto">{title}</h3>{changes.parts.includes(part)&&<button type="button" className="a2-btn" disabled={busy} onClick={()=>back([part])}>{tx('Put this back','Вернуть это')}</button>}</div>
       <ul className="text-sm mt-2 space-y-1">{rows.map(([text,list],i)=><li key={i}>{list&&<b>{list}: </b>}{text}</li>)}</ul></div>)}
     {changes.bindings.length>0&&<div data-testid="changes-bindings" className="border-t border-[var(--line)] pt-3"><h3 className="font-semibold">{tx('Advanced Keys','Расширенные клавиши')}</h3><p className="text-sm mt-1">{tx('These are gone or not known for sure. Aether does not write them by itself, set them again on “Advanced Keys”:','Их в клавиатуре больше нет, или это неизвестно. Сам Aether их не записывает, задайте заново на экране «Расширенные клавиши»:')} <b>{changes.bindings.map(b=>`${kinds[b.kind]||b.kind} ${(b.pair||[b.target]).map(name).join(' / ')}`).join(', ')}</b>.</p></div>}
+    {changes.rgb_silent&&<p role="alert" className="text-sm text-amber-400">{tx('Partial comparison. No reply about the stock light.','Сравнение неполное. Нет ответа о штатной подсветке.')}</p>}
     {changes.points_silent&&<p className="text-sm text-amber-400">{tx('Partial comparison. No reply about first press points.','Сравнение неполное. Нет ответа о порогах первого нажатия.')}</p>}
     {changes.parts.length>1&&<button type="button" className="a2-btn go" disabled={busy} onClick={()=>back(changes.parts)}>{tx('Put back everything on the list','Вернуть всё из списка')}</button>}</div>;
 }

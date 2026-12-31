@@ -32,6 +32,55 @@ HALF, ADAPTIVE, BOTTOM, NUMBERS = 35, 0x40, 0x80, range(81, 90)
 FINE = {'adaptive': {'on': False, 'keys': [], 'zones': [10, 30], 'distances': [[5, 5], [3, 3], [1, 1]]}, 'bottom': {'on': False, 'keys': [], 'depth': 3}}
 
 
+def _unique_fields(pairs):
+    doc = {}
+    for key, value in pairs:
+        if key in doc:
+            raise ValueError('Duplicate first press field')
+        doc[key] = value
+    return doc
+
+
+def _publish_new(src, dst):
+    """Move within the same directory without replacing a competing writer."""
+    if os.name == 'nt':
+        os.rename(src, dst)  # Windows fails if dst already exists
+    else:
+        os.link(src, dst)
+        os.unlink(src)
+
+
+def _recover_replace(tmp, path, expected):
+    """Claim the original, verify the file we actually moved, then publish exclusively."""
+    conflict = 'First press file changed during recovery. Check the files and restart Aether.'
+    if path.read_bytes() != expected:
+        raise IOError(conflict)
+    fd, held = tempfile.mkstemp(dir=path.parent, prefix='points-conflict-', suffix='.json')
+    os.close(fd)
+    held = Path(held)
+    try:
+        os.replace(path, held)
+    except OSError:
+        held.unlink(missing_ok=True)
+        raise
+    try:
+        if held.read_bytes() != expected:
+            raise IOError(conflict)
+        _publish_new(tmp, path)
+    except OSError:
+        try:
+            _publish_new(held, path)
+        except OSError as e:
+            # If both paths now contain data, keep both for the owner.
+            raise IOError(f'{conflict} Preserved: {held.name}') from e
+        raise
+    # The verified original already has a durable archive.
+    try:
+        held.unlink()
+    except OSError:
+        log.warning('Extra copy of original first press file kept')
+
+
 def good_fine(f):
     """A copy with the exact shape, or ValueError."""
     def number(v, lo, hi):
@@ -93,6 +142,17 @@ class Points:
         self.damaged = False
         self.unsaved = self.incomplete = False
         self._damaged_bytes = None
+        # A previous process could have stopped after a SET but before replacing the file.
+        self._marker = self.path.with_suffix(self.path.suffix + '.pending')
+        try:
+            self._marker.stat()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            self.damaged = True
+            return
+        else:
+            self.incomplete, self.auto = True, False
         try:
             raw_file = self.path.read_bytes()
         except FileNotFoundError:
@@ -101,15 +161,18 @@ class Points:
             self.damaged = True
             return
         try:
-            d = json.loads(raw_file.decode('utf-8'))
+            d = json.loads(raw_file.decode('utf-8'), object_pairs_hook=_unique_fields)
             values, auto = d['values'], d['auto']
-            if type(d.get('incomplete', False)) is not bool:
+            if type(auto) is not bool or type(d.get('incomplete', False)) is not bool:
                 raise ValueError('Invalid restore state')
-            self.incomplete = d.get('incomplete', False)
+            self.incomplete = self.incomplete or d.get('incomplete', False)
             if self.incomplete:
                 auto = False
-            if type(values) is not list or len(values) != KEYS or not all(map(valid_point, values)) or type(auto) is not bool:
+            if type(values) is not list or len(values) != KEYS or not all(map(valid_point, values)):
                 raise ValueError('Invalid points')
+            if values[FN]:
+                self.damaged, auto = True, False
+                values[FN] = 0  # retain other valid keys for explicit local recovery only
             half = d.get('half', [])
             if (type(half) is not list or len(half) > KEYS
                     or any(type(k) is not int or not 0 <= k < KEYS or values[k] != 1 for k in half)
@@ -147,13 +210,17 @@ class Points:
             os.fsync(f.fileno())
         # Leave automatic restore off until explicitly enabled.
         values = [decode(v)[0] for v in self.live] if self.live is not None else self.saved
-        self._save(values, False, incomplete=False)
+        values = list(values)
+        values[FN] = 0
+        self._save(values, False, incomplete=False, original=self._damaged_bytes)
         self.damaged = False
         self._damaged_bytes = None
         self._edits += 1
         return Path(f.name).name
 
-    def _save(self, values, auto, fine=None, usual=None, incomplete=None):
+    def _save(self, values, auto, fine=None, usual=None, incomplete=None, original=None):
+        if values[FN]:
+            raise ValueError('Fn cannot have a first press point')
         fine, usual = fine or self.fine, self.usual if usual is None else usual
         incomplete = self.incomplete if incomplete is None else incomplete
         data = {'values': [1 if v == HALF else v for v in values], 'auto': auto}
@@ -170,12 +237,38 @@ class Points:
         try:
             with os.fdopen(fd, 'w', encoding='utf-8') as f:
                 json.dump(data, f)
-            os.replace(tmp, self.path)
+                f.flush()
+                os.fsync(f.fileno())
+            if original is None:
+                os.replace(tmp, self.path)
+            else:
+                _recover_replace(tmp, self.path, original)
+            self._marker.unlink(missing_ok=True)
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)
         self.saved, self.auto, self.fine, self.usual = values, auto, fine, usual
         self.unsaved, self.incomplete = False, incomplete
+
+    def _before_edit(self):
+        """Reserve a durable pause before manual SETs, even for the very first edit."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._marker.open('wb') as f:
+            f.write(b'First press operation pending\n')
+            f.flush()
+            os.fsync(f.fileno())
+        self._edits += 1
+
+    def _interrupted(self):
+        # Retain the previous target for an explicit rollback only.
+        self.live = self.seen = None
+        self.auto = self._pending = False
+        self.incomplete = True
+        if self.path.exists():
+            self._commit(self.saved, incomplete=True)
+        else:
+            # The marker alone blocks restoration after a failed initial command.
+            self.revision += 1
 
     def _commit(self, values, fine=None, usual=None, *, incomplete=None):
         """The device has already answered. Keep the intended local file even if the disk fails."""
@@ -223,6 +316,8 @@ class Points:
             return self._ask(0, key)        # reading changes nothing, so it may be repeated once
 
     def _put(self, key, value):
+        if key == FN:
+            raise ValueError('Fn cannot have a first press point')
         try:
             return self._ask(1, key, value)
         except Silent:
@@ -261,7 +356,7 @@ class Points:
                 return False
             raise
         if self._answers(0, self.TRIES, guard) is None:
-            return False
+            return None  # silence is uncertain, unlike an incompatible identification
         if self.wide is None:
             self.wide = self._answers(NUMBERS[0], self.TRIES, guard) is not None
             self._asked = token
@@ -306,18 +401,22 @@ class Points:
         """What a later poll can put back, independently of the current RAM."""
         if self.incomplete:
             return dict(incomplete=True)
-        if self._can_restore():
+        if not self.damaged and (any(self.saved) or self.usual or self.fine != FINE):
             return dict(values=self.saved, usual=self.usual, fine=self.fine)
 
     def _sync(self, guard=None, look=False, restore=True):
         """A read may populate the cache without consuming the next automatic restore."""
         token = self.driver._connection_token()
-        if not self._probe(look, guard):
+        supported = self._probe(look, guard)
+        if not supported:
             with self.gate:
                 if guard:
                     guard()
+                # An unanswered first probe after reconnect must not consume the restore.
+                # Defer once per new session or pending preview. Repeated silence stays idle.
+                first = self.seen != token or (self.state == 'ready' and self._pending)
+                self._pending = supported is None and first and self._can_restore()
                 self.state, self.live, self.seen, self.number = 'absent', None, token, None
-                self._pending = False
                 self.revision += 1
             return
         live = self._each(range(KEYS), self._get, guard)
@@ -326,17 +425,21 @@ class Points:
         with self.gate:
             if guard:
                 guard()
-            self._pending = not restore and self._can_restore() and (self._pending or self.seen != token)
+            # The first successful read after silence is still a preview, even on the same handle.
+            self._pending = not restore and self._can_restore() and (
+                self._pending or self.seen != token or self.state == 'absent')
             self.state, self.live, self.seen = 'ready', live, token
             self.revision += 1
 
     def _bring(self, live, guard=None, *, target=None):
         """Send what is saved to the keys that hold something else. `live` follows."""
         values, usual, fine = target if target is not None else (self.saved, self.usual, self.fine)
+        if values[FN]:
+            raise ValueError('Fn cannot have a first press point')
         if self.wide:
             self._send_numbers(fine, guard)
         want = [encode(v, self._bits(k, fine), bool(self.choice) and k in usual) for k, v in enumerate(values)]
-        lost = [k for k in range(KEYS) if live[k] != want[k]]
+        lost = [k for k in range(KEYS) if k != FN and live[k] != want[k]]
         for k, v in zip(lost, self._each(lost, lambda k: self._put_saved(k, want[k]), guard)):
             live[k] = v
         if lost:
@@ -361,11 +464,29 @@ class Points:
         table, keymap = self.driver._read_table(), self.driver._read_keymap_raw()
         return [k for k in range(KEYS) if k != FN and table[4*k+1] == 2 and keymap[2*k] not in (0xDA, 0x98)]
 
+    def _observed(self):
+        """Use the acknowledged mode bits. Preserve choices without a wire representation."""
+        fine, usual = good_fine(self.fine), list(self.usual)
+        if self.state == 'ready' and self.live is not None:
+            decoded = [decode(v) for v in self.live]
+            if self.choice:
+                usual = [k for k, (point, _, off) in enumerate(decoded)
+                         if k != FN and (off or (point == HALF and k in self.usual))]
+            if self.wide:
+                for name, bit in (('bottom', BOTTOM), ('adaptive', ADAPTIVE)):
+                    part = fine[name]
+                    active = [k for k, (_, bits, off) in enumerate(decoded) if k != FN and
+                              (bits & bit or (off and bit == ADAPTIVE and part['on'] and k in part['keys']))]
+                    if active or (part['on'] and part['keys']):
+                        part.update(on=bool(active), keys=active)
+        return fine, usual
+
     def _result(self, eligible):
+        fine, usual = self._observed()
         return dict(state=self.state, values=[decode(v)[0] for v in self.live or [0] * KEYS], eligible=eligible,
                     revision=self.revision, restore_pending=self._pending, unsaved=self.unsaved, incomplete=self.incomplete,
-                    crt=dict(state='ready' if self.state == 'ready' and self.choice else 'absent' if self.state == 'absent' or self.choice is False else 'unknown', off=list(self.usual), number=self.number),
-                    fine={**self.fine, 'state': 'ready' if self.state == 'ready' and self.wide else 'absent' if self.wide is False else 'unknown'},
+                    crt=dict(state='ready' if self.state == 'ready' and self.choice else 'absent' if self.state == 'absent' or self.choice is False else 'unknown', off=usual, number=self.number),
+                    fine={**fine, 'state': 'ready' if self.state == 'ready' and self.wide else 'absent' if self.wide is False else 'unknown'},
                     auto=self.auto and not self.damaged, damaged=self.damaged, saved=sum(map(bool, self.saved)))
 
     def cached(self):
@@ -399,31 +520,36 @@ class Points:
         if value == HALF and not self.wide:
             raise IOError('The first press at 0.15 mm needs firmware R134.')
         # Taking a point away is allowed for every key, also one that got DKS since.
-        keys = [k for k in indices if value == 0 or k in eligible]
+        keys = [k for k in indices if k != FN and (value == 0 or k in eligible)]
         if not keys:
             raise ValueError('None of the selected keys can have an own point')
-        self._edits += 1
-
         def byte(k):                        # the other settings of the key stay
             point, bits, usual = decode(self.live[k])
+            if usual and value == HALF:
+                # Ordinary RT used bit 6 for the point. At the half step it carries Adaptive again.
+                bits |= self._bits(k) & ADAPTIVE
             return encode(value, bits, usual or point == HALF and bool(self.choice) and k in self.usual)
         new = {k: byte(k) for k in keys}
+        self._before_edit()
         try:
             self._each(keys, lambda k: self._put(k, new[k]))
         except Silent:
-            self.live = self.seen = None
+            self._interrupted()
             if value == 1:
                 raise IOError('The keyboard did not take 0.1 mm. Firmware R126 or newer is needed for it, with R125 use 0.2 mm.')
             raise
         except Exception:
-            self.live = self.seen = None    # partly sent: read again before showing anything
+            self._interrupted()
             raise
         for k in keys:
             self.live[k] = new[k]
         # Without automatic sending the keyboard may hold less than the file. The file follows the keyboard.
         # Only where an older firmware got the nearest value it can do, the wish stays in the file.
         near = {HALF: (1, 2), 1: (2,)}
-        self._commit([s if k not in keys and decode(v)[0] in near.get(s, ()) else decode(v)[0] for k, (s, v) in enumerate(zip(self.saved, self.live))])
+        confirmed = [s if k not in keys and (self.incomplete or decode(v)[0] in near.get(s, ())) else decode(v)[0]
+                     for k, (s, v) in enumerate(zip(self.saved, self.live))]
+        confirmed[FN] = 0
+        self._commit(confirmed)
         return {**self._result(eligible), 'done': len(keys), 'skipped': [k for k in indices if k not in keys]}
 
     def set_fine(self, fine):
@@ -438,17 +564,18 @@ class Points:
             self._sync()
         if self.state != 'ready' or not self.wide:
             raise IOError('This setting needs firmware R134.')
-        self._edits += 1
+        self._before_edit()
         now = [decode(v) for v in self.live]
         want = [encode(p, self._bits(k, fine), u) for k, (p, _, u) in enumerate(now)]
         # A key that stops using a setting leaves first, the common numbers change next, new keys come last.
         less = [encode(p, self._bits(k, fine) & b, u) for k, (p, b, u) in enumerate(now)]
+        less[FN] = want[FN] = self.live[FN]
         try:
             self._each([k for k in range(KEYS) if less[k] != self.live[k]], lambda k: self._put(k, less[k]))
             self._send_numbers(fine)
             self._each([k for k in range(KEYS) if want[k] != less[k]], lambda k: self._put(k, want[k]))
         except Exception:
-            self.live = self.seen = None
+            self._interrupted()
             raise
         self.live = want
         self._commit(self.saved, fine)
@@ -471,7 +598,7 @@ class Points:
         keys = [k for k in indices if k in eligible or on and k in self.usual]
         if not keys:
             raise ValueError('None of the selected keys has Rapid Trigger')
-        self._edits += 1
+        self._before_edit()
         usual = sorted(set(self.usual) - set(keys) if on else set(self.usual) | set(keys))
         want = {}
         for k in keys:
@@ -481,7 +608,7 @@ class Points:
             self._send_numbers(self.fine, False)        # a key may come back to Adaptive Rapid Trigger
             self._each([k for k in keys if want[k] != self.live[k]], lambda k: self._put(k, want[k]))
         except Exception:
-            self.live = self.seen = None
+            self._interrupted()
             raise
         for k in keys:
             self.live[k] = want[k]
@@ -492,7 +619,7 @@ class Points:
         """All settings at once, from a profile. As after power-on they go to every key, so one with an Advanced Key gets its point back when that is switched off."""
         self.require_settings()
         fine = good_fine(fine)
-        if len(values) != KEYS or not all(valid_point(v) or type(v) is int and v == HALF for v in values) or any(type(k) is not int or not 0 <= k < KEYS or k == FN for k in usual):
+        if len(values) != KEYS or values[FN] or not all(valid_point(v) or type(v) is int and v == HALF for v in values) or any(type(k) is not int or not 0 <= k < KEYS or k == FN for k in usual):
             raise ValueError('Invalid own point or selection')
         self.paused = False
         self.driver.ensure_write_unlocked()
@@ -502,16 +629,14 @@ class Points:
             self._sync(look=True, restore=False)
         if self.state != 'ready':
             raise IOError('This firmware has no own points. Firmware R125 or newer is needed.')
-        self._edits += 1
+        self._before_edit()
         values, usual = list(values), sorted(set(usual))
         self._pending = False
         try:
             self._bring(self.live, target=(values, usual, fine))
         except Exception:
             # Some keys may have accepted the change. Neither plan may run unattended.
-            self.live = self.seen = None
-            self.auto = False
-            self._commit(self.saved, incomplete=True)
+            self._interrupted()
             raise
         self._commit(values, fine, usual, incomplete=False)
         return self._result(eligible)

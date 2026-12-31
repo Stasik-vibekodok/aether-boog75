@@ -1,10 +1,12 @@
 [Русский](DEVELOPMENT.ru.md)
 
-# Windows development · 2.19.3
+# Windows development · 2.19.4
 
 Read [safety](docs/SAFETY.md) before running anything. The following PowerShell blocks build files and test offline. Stop on any failure. Use a fresh directory because PyInstaller replaces its output.
 
 Keep the offline regression file [test_boog75_recheck.py](app/tests/test_boog75_recheck.py) in the test copy. Rebuild the runtime before checking delayed bridge responses and local recovery with a simulated API.
+
+Run [N01–N14](app/tests/test_boog75_audit_2193.py) with temporary data. To simulate a restart, keep the whole preferences directory including `points.json.pending`. Also exercise cancellation in the built HTML with a simulated API.
 
 ## 1. Environment
 
@@ -55,11 +57,11 @@ The suite simulates Windows device lists, keyboard listening and language change
 cmd /c ".\app\BUILD-BOOG75-INSTALLER.bat <nul"
 ```
 
-This repeats the full build and compiles `app/BOOG75-INSTALLER.iss`. Redirecting input skips the final pause. Check for `release/AetherHE-BOOG75-2.19.3-Universal-Setup-RU-EN.exe`. For portable only, step 3 suffices. Archive the entire folder including _internal and notices. Use a fresh ZIP destination.
+This repeats the full build and compiles `app/BOOG75-INSTALLER.iss`. Redirecting input skips the final pause. Check for `release/AetherHE-BOOG75-2.19.4-Universal-Setup-RU-EN.exe`. For portable only, step 3 suffices. Archive the entire folder including _internal and notices. Use a fresh ZIP destination.
 
 ```powershell
-Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.3-Universal-Portable.zip
-Get-FileHash .\release\AetherHE-BOOG75-2.19.3-Universal* -Algorithm SHA256
+Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.4-Universal-Portable.zip
+Get-FileHash .\release\AetherHE-BOOG75-2.19.4-Universal* -Algorithm SHA256
 ```
 
 ## 5. Future release checklist

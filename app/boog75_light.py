@@ -1857,6 +1857,7 @@ class Prefs:
     def __init__(self, path=None):
         self.path = Path(path) if path else default_folder() / 'effects.json'
         self.data = dict(self.DEFAULT)
+        self.off_unsaved = False
         self._kept = {}                     # for older programs, in case the owner goes back to one
         self._lock = threading.Lock()       # the window and the tray menu change it from their own threads
         try:
@@ -1988,7 +1989,7 @@ class Prefs:
                 'tune': tune_ok,
                 'lang': lambda: value in ('ru', 'en')}.get(key, lambda: False)()
 
-    def update(self, **changes):
+    def update(self, *, _expected=None, **changes):
         if 'mask' in changes:
             changes['mask'] = check_mask(changes['mask'])
         if 'areas' in changes:
@@ -2005,17 +2006,27 @@ class Prefs:
             if not self.valid(k, v):
                 raise ValueError(f'Invalid {k}')
         with self._lock:
+            # A tray or window edit can arrive while the profile writes the keyboard.
+            if _expected is not None and any(self.data[k] != _expected[k] for k in changes):
+                raise ValueError('Light settings changed during profile application. Review again.')
             if 'paint' in changes:                  # only some effects are named, the others keep theirs
                 changes['paint'] = {**self.data['paint'], **check_paint(changes['paint'])}
             if 'tune' in changes:
                 changes['tune'] = tuned(self.data['tune'], check_tune(changes['tune']))
             if 'gains' in changes:                  # full brightness is not written down
                 changes['gains'] = {k: v for k, v in {**self.data['gains'], **changes['gains']}.items() if v != 100}
-            if all(self.data[k] == v for k, v in changes.items()):
+            if not self.off_unsaved and all(self.data[k] == v for k, v in changes.items()):
                 return
             candidate = {**self.data, **changes}
-            self._save(candidate)
+            try:
+                self._save(candidate)
+            except OSError:
+                if changes.get('enabled') is False:
+                    self.data = {**self.data, 'enabled': False}
+                    self.off_unsaved = True
+                raise
             self.data = candidate
+            self.off_unsaved = False
 
     def _save(self, data):
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -2137,7 +2148,15 @@ class LightService:
         elif 'scene' in changes:
             changes['extra'] = []
         was_on = self.prefs.data['enabled']
-        self.prefs.update(**changes)
+        try:
+            self.prefs.update(**changes)
+        except OSError:
+            if changes.get('enabled') is False:
+                self._aside = False
+                self._pause('off')
+                self._wake.set()
+                self._notify()
+            raise
         if 'enabled' in changes: self._aside = False
         if set(changes) - {'lang'}:
             self._touched = self.clock()    # somebody sits at the window and wants to see it (owner, 25.12.2026)
@@ -2168,11 +2187,7 @@ class LightService:
         try:
             self.set(enabled=False)
         except OSError:
-            # Disconnect must still stop the worker if the preferences folder is read-only.
-            with self.prefs._lock:
-                self.prefs.data = {**self.prefs.data, 'enabled': False}
-            self._pause('off')
-            self._wake.set()
+            log.warning('Effects stopped, but the preference could not be saved')
         self._aside = on
         self._listen(False)
 
@@ -2183,7 +2198,11 @@ class LightService:
     def shutdown(self):
         """Give the light back and end the thread. The preference is kept."""
         self._quit = True
-        if self._aside: self.prefs.update(enabled=True)
+        if self._aside:
+            try:
+                self.prefs.update(enabled=True)
+            except OSError:
+                log.warning('Could not restore the saved effects preference on exit')
         self._wake.set()
         self._pause('off')
         self._listen(False, 'screen')
@@ -2199,7 +2218,7 @@ class LightService:
         given = {k: g for k in order if (g := from_base(k, order, art))}
         every = *scenes, *lenders(order, art)               # with the bases that only give their colours: the window sets them up too
         factory = default_paint()
-        return dict(enabled=d['enabled'], scene=d['scene'], scenes=scenes, order=list(order), level=d['level'], lang=d['lang'],
+        return dict(enabled=d['enabled'], off_unsaved=self.prefs.off_unsaved and not self._aside, scene=d['scene'], scenes=scenes, order=list(order), level=d['level'], lang=d['lang'],
                     speed=d['speed'], turn=round(SPECTRUM[d['speed']] * FRAME_S, 1),
                     rainbow=any(shows_colours(k, art) and k not in given for k in every),
                     paint=[dict(scene=k, fixed=k in FIXED, **d['paint'][k]) for k in every if k in PAINT], pace=d['pace'],

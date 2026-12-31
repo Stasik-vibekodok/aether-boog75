@@ -1,10 +1,12 @@
 [English](DEVELOPMENT.md)
 
-# Разработка на Windows · 2.19.3
+# Разработка на Windows · 2.19.4
 
 Перед запуском прочитайте [правила безопасности](docs/SAFETY.ru.md). Блоки PowerShell ниже собирают файлы и проверяют их автономно. При любой ошибке остановитесь. Используйте новую папку, поскольку PyInstaller заменяет результат.
 
 Включите [test_boog75_recheck.py](app/tests/test_boog75_recheck.py) в копию для офлайн-проверки. Перед проверкой запоздалых ответов моста и локального восстановления с имитацией API пересоберите интерфейс.
+
+Проверяйте [N01–N14](app/tests/test_boog75_audit_2193.py) на временных данных. Для имитации перезапуска переносите весь каталог настроек, включая `points.json.pending`. Проверяйте отмену повтора и в собранном HTML с имитацией API.
 
 ## 1. Окружение
 
@@ -55,11 +57,11 @@ $env:PYTHONUTF8 = '1'
 cmd /c ".\app\BUILD-BOOG75-INSTALLER.bat <nul"
 ```
 
-Команда повторяет полную сборку и компилирует `app/BOOG75-INSTALLER.iss`. Перенаправление ввода пропускает финальную паузу. Проверьте наличие `release/AetherHE-BOOG75-2.19.3-Universal-Setup-RU-EN.exe`. Только для переносимой версии достаточно шага 3. Архивируйте всю папку вместе с _internal и уведомлениями. Выберите свободное имя ZIP.
+Команда повторяет полную сборку и компилирует `app/BOOG75-INSTALLER.iss`. Перенаправление ввода пропускает финальную паузу. Проверьте наличие `release/AetherHE-BOOG75-2.19.4-Universal-Setup-RU-EN.exe`. Только для переносимой версии достаточно шага 3. Архивируйте всю папку вместе с _internal и уведомлениями. Выберите свободное имя ZIP.
 
 ```powershell
-Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.3-Universal-Portable.zip
-Get-FileHash .\release\AetherHE-BOOG75-2.19.3-Universal* -Algorithm SHA256
+Compress-Archive -Path .\release\AetherHE-BOOG75 -DestinationPath .\release\AetherHE-BOOG75-2.19.4-Universal-Portable.zip
+Get-FileHash .\release\AetherHE-BOOG75-2.19.4-Universal* -Algorithm SHA256
 ```
 
 ## 5. Следующий релиз

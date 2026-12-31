@@ -8,6 +8,7 @@ Paths start in `app/`. UI paths start in `ui/runtime_src/`, component names expa
 
 | Task | Start | Dependencies | Tests and risk |
 | --- | --- | --- | --- |
+| 2.19.3 follow-up audit | points, web, profile_pc, firmware, light, usb | app.jsx, boog75-light.jsx, boog75-firmware.jsx | audit_2193, update_retry · restart, Fn macros, concurrent edits and partial comparisons |
 | Advanced Keys targets | socd.ELIGIBLE, dks.TARGETS | codes.FN, bindings, web | advanced_targets · exclude Fn and preserve Remap |
 | UI build and fonts | build_runtime.py, compile.cjs, head_inner.html | fonts/, vendor/, ../layouts/boog75.json | ui_build · verify a clean build and offline assets |
 | Page | src/app.jsx → Boog75Preview, tab, setTab | src/components/, build_runtime.py, web | preview · reset stale confirmations |

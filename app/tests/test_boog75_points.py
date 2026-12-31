@@ -228,6 +228,10 @@ def test_points_survive_random_trouble(rig, seed):
         elif x < .4: rig.dev.lose = r.randint(1, 3)
         elif x < .7 and rig.dev.here: edit()
         elif x < .75 and rig.dev.here: rig.api.points_read()
+        # After an uncertain edit, explicitly accept the saved target before continuing.
+        if rig.p.incomplete:
+            assert not rig.p.auto and not rig.p.poll()
+            assert rig.api.points_auto(True)['ok']
         try: rig.p.poll()
         except OSError: rig.p.seen = None
     rig.dev.here, rig.dev.lose, busy[0] = True, 0, True
@@ -391,6 +395,10 @@ def test_the_choice_survives_random_trouble(rig, seed):
             else: bad.update(keys)
         elif x < .85: rig.api.fine_set(wish(r.random() < .5, keys=keys, low=keys[:2]))
         elif x < .9: rig.api.points_read()
+        # After an uncertain edit, explicitly accept the saved target before continuing.
+        if rig.p.incomplete:
+            assert not rig.p.auto and not rig.p.poll()
+            assert rig.api.points_auto(True)['ok']
         try: rig.p.poll()
         except OSError: rig.p.seen = None
     rig.dev.lose = 0

@@ -8,6 +8,7 @@
 
 | Задача | Начало | Зависимости | Тесты и риск |
 | --- | --- | --- | --- |
+| Повторный аудит 2.19.3 | points, web, profile_pc, firmware, light, usb | app.jsx, boog75-light.jsx, boog75-firmware.jsx | audit_2193, update_retry · перезапуск, макросы Fn, гонки и неполное сравнение |
 | Выбор клавиш Advanced Keys | socd.ELIGIBLE, dks.TARGETS | codes.FN, bindings, web | advanced_targets · исключить Fn и сохранить Remap |
 | Сборка UI и шрифты | build_runtime.py, compile.cjs, head_inner.html | fonts/, vendor/, ../layouts/boog75.json | ui_build · проверить сборку с нуля и отсутствие внешних ресурсов |
 | Страница | src/app.jsx → Boog75Preview, tab, setTab | src/components/, build_runtime.py, web | preview · сброс старых подтверждений |

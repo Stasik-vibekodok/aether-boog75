@@ -3381,7 +3381,7 @@
     const whole = v => v === null ? null : Math.round(v);
     const snapshot = () => ({
       schema: 1,
-      app: 'BOOG75 2.19.3',
+      app: 'BOOG75 2.19.4',
       source: 'focused OS key events',
       test: label,
       context,
@@ -6234,7 +6234,7 @@
       className: "text-sm mt-2"
     }, tx('Adaptive Rapid Trigger or the dead zone at the bottom changes.', 'Изменятся Adaptive Rapid Trigger или мёртвая зона у дна.'))), pc.replace_saved && /*#__PURE__*/React.createElement("p", {
       className: "text-sm"
-    }, tx('This profile replaces the first press settings saved for automatic restore.', 'Профиль заменит настройки первого нажатия для автовосстановления.')), pc.no_points && /*#__PURE__*/React.createElement("p", {
+    }, tx('Applying this profile also replaces the saved first press settings, even when automatic restore is off. Cancel to keep them.', 'Применение профиля заменит сохранённые пороги даже при выключенном автовосстановлении. Чтобы оставить их, отмените применение.')), pc.no_points && /*#__PURE__*/React.createElement("p", {
       className: "text-sm text-amber-400"
     }, tx('Partial comparison. First press points are unavailable and will be skipped.', 'Сравнение неполное. Пороги первого нажатия недоступны и будут пропущены.')), offRows.length > 0 && /*#__PURE__*/React.createElement("section", null, /*#__PURE__*/React.createElement("h3", {
       className: "font-title text-lg mb-2"
@@ -7278,12 +7278,14 @@
         setBusy(false);
       }
     };
+    const [retryPending, setRetryPending] = useState(false);
     // A manual action cancels startup retries and the current update's pending read.
     const updateRetry = useRef(null);
     const safetyEpoch = useRef(0),
       manualPause = useRef(false);
     const cancelUpdateRetry = () => {
       clearTimeout(updateRetry.current?.timer);
+      setRetryPending(false);
       updateRetry.current = null;
     };
     const call = async (name, ...args) => {
@@ -7393,9 +7395,11 @@
           updateRetry.current = null;
           return;
         }
+        setRetryPending(true);
         retry.timer = setTimeout(() => {
           if (updateRetry.current !== retry) return;
           updateRetry.current = null;
+          setRetryPending(false);
           invoke('read');
         }, 3000);
       });
@@ -7995,7 +7999,7 @@
       className: buttonClass + (connected ? '' : ' go'),
       disabled: busy,
       onClick: () => call('read')
-    }, t(busy ? 'Working…' : 'Connect / Read')), connected && /*#__PURE__*/React.createElement("button", {
+    }, t(busy ? 'Working…' : 'Connect / Read')), (connected || retryPending) && /*#__PURE__*/React.createElement("button", {
       className: buttonClass,
       disabled: busy,
       onClick: () => call('disconnect')
@@ -8015,7 +8019,7 @@
       name: id
     }), tx(...name))))), /*#__PURE__*/React.createElement("p", {
       className: "a2-version"
-    }, "Aether 2.19.3")), /*#__PURE__*/React.createElement("div", {
+    }, "Aether 2.19.4")), /*#__PURE__*/React.createElement("div", {
       className: "a2-main"
     }, /*#__PURE__*/React.createElement("header", {
       className: "a2-top"
@@ -8112,7 +8116,7 @@
       style: {
         borderColor: '#d99a2b'
       }
-    }, /*#__PURE__*/React.createElement("h2", null, tx('Changes not saved on this PC', 'Изменения не сохранены на компьютере')), pointsUnsaved && /*#__PURE__*/React.createElement("p", null, pointsIncomplete ? tx('The automatic restore pause is only in memory.', 'Пауза автовосстановления действует только до выхода.') : tx('The keyboard confirmed the first press settings. The local copy is out of date.', 'Клавиатура подтвердила настройки первого нажатия. Локальная копия не обновлена.')), table?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The local copy of Press and Release is out of date.', 'Локальная копия порогов Press и Release не обновлена.')), firmware?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The firmware label is only in memory.', 'Название прошивки осталось только в памяти программы.')), /*#__PURE__*/React.createElement("p", null, tx('Check free space and folder permissions. Retrying only saves local files.', 'Проверьте свободное место и права на запись в папку. Повторное сохранение затронет только файлы на компьютере.')), /*#__PURE__*/React.createElement("button", {
+    }, /*#__PURE__*/React.createElement("h2", null, tx('Changes not saved on this PC', 'Изменения не сохранены на компьютере')), pointsUnsaved && /*#__PURE__*/React.createElement("p", null, pointsIncomplete ? tx('Automatic restore is paused. Retry saving the local copy.', 'Автовосстановление приостановлено. Повторите сохранение локальной копии.') : tx('The keyboard confirmed the first press settings. The local copy is out of date.', 'Клавиатура подтвердила настройки первого нажатия. Локальная копия не обновлена.')), table?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The local copy of Press and Release is out of date.', 'Локальная копия порогов Press и Release не обновлена.')), firmware?.unsaved && /*#__PURE__*/React.createElement("p", null, tx('The firmware label is only in memory.', 'Название прошивки осталось только в памяти программы.')), /*#__PURE__*/React.createElement("p", null, tx('Check free space and folder permissions. Retrying only saves local files.', 'Проверьте свободное место и права на запись в папку. Повторное сохранение затронет только файлы на компьютере.')), /*#__PURE__*/React.createElement("button", {
       className: buttonClass + ' mt-2',
       disabled: busy,
       onClick: () => work('retry_local_save')
@@ -9056,7 +9060,7 @@
       className: "a2-head"
     }, /*#__PURE__*/React.createElement("h1", null, t('About'))), /*#__PURE__*/React.createElement("section", {
       className: cardClass
-    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.19.3 \xB7 R139 / R140"), /*#__PURE__*/React.createElement("p", {
+    }, /*#__PURE__*/React.createElement("h2", null, t('Aether HE — BOOG75 edition'), " \xB7 2.19.4 \xB7 R139 / R140"), /*#__PURE__*/React.createElement("p", {
       className: "text-sm mt-3"
     }, t('Local profiles and backups are retained when uninstalling.')), /*#__PURE__*/React.createElement("p", {
       className: "text-xs text-[var(--text-dim)] mt-3"

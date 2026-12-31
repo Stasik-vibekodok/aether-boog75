@@ -1,6 +1,6 @@
 ; Separate per-user installer for the BOOG75 adaptation. Inno Setup 6 or 7.
 #define AppName "Aether HE BOOG75"
-#define AppVersion "2.19.3"
+#define AppVersion "2.19.4"
 #define ExeName "AetherHE-BOOG75.exe"
 [Setup]
 AppId={{198F6D55-F067-4F7D-9DAB-76FE8D0CF672}
@@ -18,7 +18,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\release
-OutputBaseFilename=AetherHE-BOOG75-2.19.3-Universal-Setup-RU-EN
+OutputBaseFilename=AetherHE-BOOG75-2.19.4-Universal-Setup-RU-EN
 SetupIconFile=ui\assets\logo.ico
 UninstallDisplayIcon={app}\AetherHE-BOOG75.ico
 Compression=lzma2/max
@@ -27,7 +27,7 @@ WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
 LicenseFile=LICENSE
-VersionInfoVersion=2.19.3.0
+VersionInfoVersion=2.19.4.0
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -45,7 +45,7 @@ Source: "THIRD_PARTY_NOTICES.md"; DestDir: "{app}\legal"; Flags: ignoreversion
 Source: "AI_DISCLOSURE.md"; DestDir: "{app}\legal"; Flags: ignoreversion
 Source: "PRIVACY.md"; DestDir: "{app}\legal"; Flags: ignoreversion
 Source: "BOOG75-MIT-LICENSE.txt"; DestDir: "{app}\legal"; Flags: ignoreversion
-Source: "BOOG75-RELEASE-2.19.3.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "BOOG75-RELEASE-2.19.4.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "BOOG75-CHANGELOG.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

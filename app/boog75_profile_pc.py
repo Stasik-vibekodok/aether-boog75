@@ -31,7 +31,7 @@ def good_points(d):
     if not isinstance(d, dict) or set(d) != {'values', 'usual', 'fine'}:
         raise ValueError('Invalid first press points')
     v, usual = d['values'], d['usual']
-    if (not isinstance(v, list) or len(v) != KEYS or not all(valid_point(x) or type(x) is int and x == HALF for x in v)
+    if (not isinstance(v, list) or len(v) != KEYS or v[FN] or not all(valid_point(x) or type(x) is int and x == HALF for x in v)
             or not isinstance(usual, list) or any(type(k) is not int or not 0 <= k < KEYS or k == FN for k in usual) or len(set(usual)) != len(usual)):
         raise ValueError('Invalid first press points')
     return dict(values=list(v), usual=sorted(usual), fine=good_fine(d['fine']))
@@ -42,7 +42,7 @@ def points_now(points):
     if points.state != 'ready':
         return None
     r = points._result([])
-    return good_points(dict(values=r['values'], usual=r['crt']['off'], fine=points.fine))
+    return good_points(dict(values=r['values'], usual=r['crt']['off'], fine=r['fine']))
 
 
 def good_macros(d):

@@ -6,6 +6,10 @@
 
 **2.19.1 Universal · Windows · 1173 passed, 0 skipped.** The extracted portable app passed its self-test. Both builders reproduced the expected HEX files from V30 and the app recognized both. Installation and physical device operation were not exercised.
 
+## Regression checks for 2.19.4
+
+[Checks N01–N14](../app/tests/test_boog75_audit_2193.py) exercise competing file replacements, Fn macro transfer, forbidden Fn points, missing acknowledgements, duplicate JSON fields, lost mode bits, missing RGB replies, effect shutdown and exit during disk errors. Verify retry cancellation, report redaction, a light edit between review and write, and a dormant restore target. In randomized scenarios, check the pause after an interruption and explicitly resume restore. Include seeds 16, 27 and 45. Check Adaptive when returning to 0.15 mm and drop the first three replies on reconnect. Persistent silence must not cause unbounded retries.
+
 ## Regression checks for 2.19.3
 
 The offline runner includes [D01–D12](../app/tests/test_boog75_recheck.py). Exercise both restore orders, malformed files and recovery, 0.15 input, shared macro edits, delayed status, cached refresh and incomplete comparisons. Fail atomic replacements, repeat the same light setting and retry first press, Fine and CRT without device traffic. Cancel listeners and probes on disconnect. Check nested report fields and interrupt a profile before and after one key.

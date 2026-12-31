@@ -1,4 +1,4 @@
-# Aether HE for BOOG75 HE · 2.19.3 · Windows x64
+# Aether HE for BOOG75 HE · 2.19.4 · Windows x64
 
 [Русский](README.ru.md) · Unofficial Windows fork of [Aether HE by MrWhosNexus and contributors](https://github.com/MrWhosNexus/Aether-HE). Independent of Meletrix, Wuque Studio and the upstream project.
 
@@ -8,12 +8,12 @@ Configure actuation depth, Rapid Trigger, remaps and lighting for **BOOG75 HE**.
 
 Choose Setup or the portable ZIP. Both support either firmware. Updating Aether leaves the keyboard firmware unchanged. Skip the builders if you only need the app.
 
-[**Setup EXE**](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.3/AetherHE-BOOG75-2.19.3-Universal-Setup-RU-EN.exe) · [**Portable ZIP**](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.3/AetherHE-BOOG75-2.19.3-Universal-Portable.zip) · [SHA-256](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.3/SHA256SUMS.txt)
+[**Setup EXE**](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.4/AetherHE-BOOG75-2.19.4-Universal-Setup-RU-EN.exe) · [**Portable ZIP**](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.4/AetherHE-BOOG75-2.19.4-Universal-Portable.zip) · [SHA-256](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.4/SHA256SUMS.txt)
 
 ### Separate firmware builders
 
-- [**R139** · stable, recommended](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.3/BOOG75-R139-Builder.zip)
-- [**R140** · experimental](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.3/BOOG75-R140-Builder.zip)
+- [**R139** · stable, recommended](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.4/BOOG75-R139-Builder.zip)
+- [**R140** · experimental](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.4/BOOG75-R140-Builder.zip)
 
 > [!WARNING]
 > R140 is experimental. I finished this project out of curiosity to see how far I could push the scan rate. I do not plan to use R140 myself and do not recommend it. Choose R139 for everyday use and gaming.
@@ -62,7 +62,7 @@ Select a screenshot to view it at full size.
 
 Use 64-bit Windows with Microsoft Edge WebView2 Runtime. Close other keyboard configurators. The binaries are unsigned. Verify the release and its checksums before running anything.
 
-1. Run [Setup](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.3/AetherHE-BOOG75-2.19.3-Universal-Setup-RU-EN.exe), then select a language and destination folder. For portable use, extract the [application ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.3/AetherHE-BOOG75-2.19.3-Universal-Portable.zip) in full. Keep the EXE and _internal together.
+1. Run [Setup](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.4/AetherHE-BOOG75-2.19.4-Universal-Setup-RU-EN.exe), then select a language and destination folder. For portable use, extract the [application ZIP](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.4/AetherHE-BOOG75-2.19.4-Universal-Portable.zip) in full. Keep the EXE and _internal together.
 2. Open AetherHE-BOOG75.exe and check that BOOG75 HE shows **Linked**. Use **Connect / Read** to reconnect.
 3. Review **Quick settings** before writing. Use **Settings → Interface → Language** for Russian. The close button sends Aether to the tray. Choose **Exit** there to stop it.
 
@@ -76,7 +76,7 @@ Use 64-bit Windows with Microsoft Edge WebView2 Runtime. Close other keyboard co
 
    Archive SHA-256 is `4cfbf21e1d165e9530772bc6ebf607de0447974b852eb1dc9ea7671a0f24113d`.
 
-2. [Download the R139 builder](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.3/BOOG75-R139-Builder.zip) and extract the entire ZIP. The builder needs the original V30 file on your PC. You do not need to flash V30 first.
+2. [Download the R139 builder](https://github.com/Stasik-vibekodok/aether-boog75/releases/download/v2.19.4/BOOG75-R139-Builder.zip) and extract the entire ZIP. The builder needs the original V30 file on your PC. You do not need to flash V30 first.
 
 3. With Python 3.9+ and the Windows Python launcher installed, double-click [Build-R139.bat](firmware/Build-R139.bat) and paste the path to the extracted HEX data. From the extracted folder run `python build139.py "path-to-original"`. The input SHA-256 must be `608035a72d096a8d2b9d2695280ad1aa81b37748427fa3952571772b510c8c18`.
 4. The builder applies 5,301 changed bytes in 187 ranges and writes BOOG75-MCU1-R139.hex beside the input only after verifying SHA-256 `0df7c0aeb78821a0d40a9ce57545fb7740a6aa95391b9321e815442ac191414b`. Existing files are preserved. Building never connects to USB or flashes a keyboard.
@@ -193,3 +193,9 @@ Open the repository root in your editor. To rebuild the UI from source, install 
 ## Credits
 
 [GPL v3](LICENSE) · [Upstream notices](NOTICE.md) · [Wuque Studio MIT notice](BOOG75-MIT-LICENSE.txt) · [Third-party credits](THIRD_PARTY_NOTICES.md). Upstream notices describe the original project. This fork includes an offline patch builder. Manufacturer firmware and update utilities are excluded.
+
+## Changes in 2.19.4
+
+- After an interrupted first press write, automatic restore stays off across restarts. Read the keyboard and check the values. Apply a reviewed profile or enable restore if you want the local copy back. Leave `points.json.pending` in place until saving finishes.
+- Confirming a profile can replace saved points even with restore off. Cancel to keep them. If an ordinary Fn layer assignment conflicts with a local macro, free the occupied code first.
+- Effects stop even when saving fails. Select “Retry saving” before closing to keep them off next time. If a reconnect read fails, select “Disconnect” before the retry to cancel it.
